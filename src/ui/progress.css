@@ -1,0 +1,22 @@
+/* Segmented progress: srsState mapping from design/tokens.json
+   (new = text-faint, learning = learning, due = gold, mastered = text). */
+.progress {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.progress__seg {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+}
+
+.progress__seg--mastered { background: var(--color-text-primary); }
+.progress__seg--learning { background: var(--color-state-learning); }
+.progress__seg--due { background: var(--color-accent-gold); }
+/* "new" is the unlit part of the track: same hue, held back so it reads as empty. */
+.progress__seg--new { background: var(--color-text-faint); opacity: 0.24; }

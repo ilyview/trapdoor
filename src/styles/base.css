@@ -34,12 +34,84 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
   font-family: var(--type-wordmark-family);
   font-size: var(--type-wordmark-size);
   line-height: var(--type-wordmark-line);
   font-weight: var(--type-wordmark-weight);
   letter-spacing: var(--type-wordmark-tracking);
   text-transform: var(--type-wordmark-transform);
-  color: var(--color-accent-gold);
-  padding: var(--space-6);
+  color: var(--color-text-primary);
+  text-decoration: none;
 }
+
+/* The trapdoor mark: a small lit gold tile. */
+.wordmark::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, var(--color-accent-gold), var(--color-accent-gold-deep));
+  box-shadow: inset 0 -1px 0 var(--color-board-vignette);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.t-label {
+  font-family: var(--type-label-family);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: var(--type-label-transform);
+}
+
+/* Button (Figma 4:6): primary = the one gold action per screen. Min height 52. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-lg);
+  font-family: var(--type-body-strong-family);
+  font-size: var(--type-body-strong-size);
+  line-height: var(--type-body-strong-line);
+  font-weight: var(--type-body-strong-weight);
+  text-decoration: none;
+  transition:
+    background-color var(--motion-micro-duration) var(--motion-micro-ease),
+    transform var(--motion-micro-duration) var(--motion-micro-ease);
+}
+
+.btn--primary {
+  background: var(--color-accent-gold);
+  color: var(--color-accent-on-gold);
+}
+
+.btn--primary:hover { background: var(--color-accent-gold-deep); }
+.btn--primary:active { transform: translateY(1px); }
+
+.btn--secondary {
+  color: var(--color-text-primary);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+}
+
+.btn--secondary:hover { background: var(--color-stage-2); }
+
+.btn__arrow { transition: transform var(--motion-micro-duration) var(--motion-micro-ease); }
+.btn:hover .btn__arrow { transform: translateX(2px); }
