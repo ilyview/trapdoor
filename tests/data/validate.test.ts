@@ -90,23 +90,26 @@ describe('opening data', () => {
     });
   });
 
-  // Task 6 must switch this to exact equality with EXPECTED_IDS once all 11 openings exist.
   const EXPECTED_IDS = [
     'accelerated-london', 'italian', 'evans', 'ruy-lopez', 'halloween', 'bertin',
     'latvian', 'caro-kann', 'najdorf', 'albin', 'kings-indian',
   ];
 
-  it('every opening id is an expected id (catches misspellings)', () => {
-    for (const o of ALL_OPENINGS) expect(EXPECTED_IDS, o.id).toContain(o.id);
+  it('contains exactly the 11 expected openings', () => {
+    const ids = ALL_OPENINGS.map((o) => o.id).sort();
+    expect(ids).toEqual([...EXPECTED_IDS].sort());
+  });
+
+  it('has 6 white and 5 black openings', () => {
+    expect(ALL_OPENINGS.filter((o) => o.side === 'white').length).toBe(6);
+    expect(ALL_OPENINGS.filter((o) => o.side === 'black').length).toBe(5);
   });
 
   it('flags honesty and advanced openings', () => {
     const by = (id: string) => ALL_OPENINGS.find((o) => o.id === id);
     for (const id of ['halloween', 'latvian']) {
-      const o = by(id);
-      if (o) expect(o.honesty, id).toBeTruthy();
+      expect(by(id)?.honesty, id).toBeTruthy();
     }
-    const n = by('najdorf');
-    if (n) expect(n.advanced).toBe(true);
+    expect(by('najdorf')?.advanced).toBe(true);
   });
 });

@@ -1,0 +1,163 @@
+import type { Arrow, Opening, Ply } from '../types';
+
+const m = (san: string, idea: string, arrows?: Arrow[]): Ply =>
+  arrows ? { san, idea, arrows } : { san, idea };
+
+export const kingsIndian: Opening = {
+  id: 'kings-indian',
+  name: "King's Indian Defence",
+  eco: 'E98',
+  lichessName: "King's Indian Defense: Orthodox Variation, Classical System, Neo-Classical Line",
+  side: 'black',
+  summary:
+    'Let White build a big center, then lock it with e5 and throw your kingside pawns at the White king.',
+  main: {
+    id: 'main',
+    name: 'Main line',
+    branchPly: 0,
+    moves: [
+      m('d4', 'White takes the center with the queen pawn.'),
+      m('Nf6', 'Develop the knight and stop White from playing e4 right away.'),
+      m('c4', 'White grabs more space in the center.'),
+      m('g6', 'Make room for your bishop on g7, where it will aim at the center.'),
+      m('Nc3', 'White develops and prepares e4.'),
+      m('Bg7', 'Put the bishop on g7, a strong spot that guards your king and eyes the center.'),
+      m('e4', 'White builds a big pawn center and invites you to attack it.'),
+      m('d6', 'Stop White from pushing e5 and prepare your own e5.'),
+      m('Nf3', 'White develops the other knight.'),
+      m('O-O', 'Castle early so your king is safe before the fight starts.'),
+      m('Be2', 'White develops calmly and gets ready to castle.'),
+      m('e5', 'Strike at the center with your e-pawn, the main King\'s Indian push.', [
+        { from: 'e5', to: 'd4', tone: 'threat' },
+      ]),
+      m('O-O', 'White castles too.'),
+      m('Nc6', 'Develop and add pressure on the d4 pawn.'),
+      m('d5', 'White pushes past, kicks your knight and closes the center.'),
+      m('Ne7', 'Retreat the knight to e7, from where it can join a kingside attack.'),
+      m('Ne1', 'White moves the knight back so it can go to d3 and help push c5.'),
+      m('Nd7', 'Move the knight away so your f-pawn can push forward.'),
+      m('Be3', 'White develops the bishop, which also helps a later c5 push.'),
+      m('f5', 'Push the f-pawn: this is how your kingside attack begins.'),
+      m('f3', 'White guards e4 and makes room for the bishop on f2.'),
+      m('f4', 'Push again to kick the bishop and grab more kingside space.', [
+        { from: 'f4', to: 'e3', tone: 'threat' },
+      ]),
+      m('Bf2', 'The bishop steps back to f2.'),
+      m('g5', 'Throw the g-pawn forward next, the start of a pawn storm toward the White king.', [
+        { from: 'g5', to: 'g4', tone: 'plan' },
+      ]),
+    ],
+  },
+  sidelines: [
+    {
+      id: 'london',
+      name: 'London System: 2.Bf4',
+      branchPly: 2,
+      deviation: true,
+      moves: [
+        m('Bf4', 'White plays the London System instead of pushing c4.'),
+        m('g6', 'Set up as usual, with your bishop going to g7.'),
+        m('e3', 'White builds a solid wall of pawns.'),
+        m('Bg7', 'Put the bishop on g7, aimed at the center.'),
+        m('Nf3', 'White develops the knight.'),
+        m('O-O', 'Castle to safety.'),
+        m('Be2', 'White develops calmly.'),
+        m('d6', 'Prepare a pawn strike against the center.'),
+        m('h3', 'White gives the bishop a retreat square on h2.'),
+        m('c5', 'Hit the d4 pawn from the side.', [{ from: 'c5', to: 'd4', tone: 'threat' }]),
+        m('c3', 'White supports d4 with a pawn.'),
+        m('Qb6', 'Attack the b2 pawn, which the bishop on f4 no longer guards.', [
+          { from: 'b6', to: 'b2', tone: 'threat' },
+        ]),
+      ],
+    },
+    {
+      id: 'samisch',
+      name: 'Sämisch: 5.f3',
+      branchPly: 8,
+      moves: [
+        m('f3', 'White guards e4 with a pawn and plans a kingside pawn storm.'),
+        m('O-O', 'Castle as usual.'),
+        m('Be3', 'White develops the bishop.'),
+        m('e5', 'Hit the center with the e-pawn, the King\'s Indian way.'),
+        m('d5', 'White closes the center.'),
+        m('Nh5', 'Jump to h5, so your f-pawn can push and the knight can land on f4.'),
+        m('Qd2', 'White develops the queen and gets ready to castle queenside.'),
+        m('f5', 'Push the f-pawn to attack the e4 pawn.', [{ from: 'f5', to: 'e4', tone: 'threat' }]),
+        m('O-O-O', 'White castles queenside, and a race of attacks begins.'),
+        m('Nd7', 'Bring the last knight toward f6 to add pressure on e4.'),
+      ],
+    },
+    {
+      id: 'queen-trade',
+      name: 'Queen trade: 7.dxe5',
+      branchPly: 12,
+      moves: [
+        m('dxe5', 'White trades pawns in the center.'),
+        m('dxe5', 'Take back and keep your pawn on e5.'),
+        m('Qxd8', 'White trades queens, hoping for a quiet game.'),
+        m('Rxd8', 'Take back with the rook, which now stands on a column with no pawns.'),
+        m('Bg5', 'White attacks your knight, which shields the rook on d8.', [
+          { from: 'g5', to: 'f6', tone: 'threat' },
+        ]),
+        m('Re8', 'Step the rook away, so the knight is free to move again.'),
+        m('Nd5', 'White jumps to d5 and attacks your knight and the c7 pawn.', [
+          { from: 'd5', to: 'f6', tone: 'threat' },
+          { from: 'd5', to: 'c7', tone: 'threat' },
+        ]),
+        m('Nxd5', 'Trade knights to remove the strong White knight.'),
+        m('cxd5', 'White takes back with the pawn.'),
+        m('c6', 'Hit the d5 pawn right away and open lines for your pieces.', [
+          { from: 'c6', to: 'd5', tone: 'threat' },
+        ]),
+      ],
+    },
+  ],
+  traps: [
+    {
+      id: 'e3-bishop',
+      name: 'Trapped bishop on e3',
+      side: 'for',
+      punchlinePly: 21,
+      caption:
+        'In the main line White must play f3 to give the bishop a way out. If White plays Qd2 instead, f4 traps the bishop on e3.',
+      moves: [
+        m('d4', 'White takes the center.'),
+        m('Nf6', 'Develop the knight.'),
+        m('c4', 'White grabs space.'),
+        m('g6', 'Make room for your bishop.'),
+        m('Nc3', 'White develops.'),
+        m('Bg7', 'Put the bishop on g7.'),
+        m('e4', 'White builds a big center.'),
+        m('d6', 'Stop e5 and prepare your own e5.'),
+        m('Nf3', 'White develops the other knight.'),
+        m('O-O', 'Castle early.'),
+        m('Be2', 'White gets ready to castle.'),
+        m('e5', 'Strike at the center.'),
+        m('O-O', 'White castles.'),
+        m('Nc6', 'Add pressure on d4.'),
+        m('d5', 'White closes the center.'),
+        m('Ne7', 'Head for the kingside.'),
+        m('Ne1', 'White reroutes the knight.'),
+        m('Nd7', 'Free your f-pawn.'),
+        m('Be3', 'White develops the bishop.'),
+        m('f5', 'Start the kingside attack.'),
+        m('Qd2', 'White develops the queen, but now it blocks the bishop from going back to d2 or c1.'),
+        m('f4', 'Push f4: the bishop on e3 is attacked and has no safe square left.', [
+          { from: 'f4', to: 'e3', tone: 'threat' },
+        ]),
+        m('Bxa7', 'White grabs a pawn to get something for the bishop.'),
+        m('Rxa7', 'Take the bishop, and you are a whole piece for a pawn ahead.', [
+          { from: 'a8', to: 'a7', tone: 'move' },
+        ]),
+      ],
+    },
+  ],
+  plans: [
+    'Let White build a big center, then hit it with e5 or c5.',
+    'When the center is closed, push your f-pawn and g-pawn toward the White king.',
+    'Move your knight from f6 to d7 or h5, so your f-pawn can advance.',
+    'Keep your bishop on g7: it guards your king and waits for the center to open.',
+    'White usually attacks on the queenside, so make your kingside attack fast.',
+  ],
+};
