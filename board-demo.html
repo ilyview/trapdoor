@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0a0a" />
+    <title>Trapdoor · board demo (dev only)</title>
+    <style>
+      .demo {
+        display: grid;
+        gap: var(--space-4);
+        justify-items: center;
+        padding: var(--space-4);
+      }
+      .demo__board { width: min(100%, 600px, calc(100dvh - 220px)); min-width: min(100%, 300px); }
+      .demo__controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        justify-content: center;
+        max-width: 600px;
+      }
+      .demo__controls button {
+        min-height: 40px;
+        padding: 0 var(--space-3);
+        border: 1px solid var(--color-line-strong);
+        border-radius: var(--radius-pill);
+        background: var(--color-stage-2);
+        font-size: var(--type-small-size);
+      }
+      .demo__log {
+        font-family: var(--font-mono);
+        font-size: var(--type-small-size);
+        color: var(--color-text-muted);
+        min-height: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="demo">
+      <div class="demo__board" id="board"></div>
+      <div class="demo__controls">
+        <button data-act="hint">Hint c2</button>
+        <button data-act="error">Error flash</button>
+        <button data-act="ok">OK pulse</button>
+        <button data-act="flip">Flip</button>
+        <button data-act="arrows">Arrows</button>
+        <button data-act="play">Play (tap/drag)</button>
+        <button data-act="promo">Promotion</button>
+        <button data-act="reset">Italian</button>
+      </div>
+      <p class="demo__log" id="log"></p>
+    </main>
+    <script type="module">
+      import '@fontsource/geist-sans/400.css';
+      import '@fontsource/geist-sans/500.css';
+      import '@fontsource/geist-mono/500.css';
+      import '/src/styles/tokens.css';
+      import '/src/styles/base.css';
+      import { Chess } from 'chess.js';
+      import { createSvgBoard } from '/src/board/svg-board.ts';
+
+      const board = createSvgBoard(document.getElementById('board'));
+      const log = document.getElementById('log');
+      const ARROWS = [
+        { from: 'c2', to: 'c3', tone: 'move' },
+        { from: 'd2', to: 'd4', tone: 'plan' },
+        { from: 'c4', to: 'f7', tone: 'threat' },
+        { from: 'f3', to: 'g5', tone: 'plan' },
+      ];
+      let chess;
+      let side = 'white';
+      let hint = false;
+      let arrowsOn = true;
+
+      async function italian() {
+        chess = new Chess();
+        for (const m of ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5']) chess.move(m);
+        await board.setPosition(chess.fen(), { lastMove: ['f8', 'c5'] });
+        board.setArrows(arrowsOn ? ARROWS : []);
+      }
+
+      board.onMove(async (m) => {
+        log.textContent = `onMove ${JSON.stringify(m)}`;
+        const mv = chess.move(m);
+        board.setArrows([]);
+        await board.setPosition(chess.fen(), { lastMove: [mv.from, mv.to], animate: true });
+      });
+
+      const actions = {
+        hint() {
+          hint = !hint;
+          board.setHighlight(hint ? 'c2' : null, 'hint');
+        },
+        error() { board.setHighlight('d3', 'error'); },
+        ok() { hint = false; board.setHighlight('c3', 'ok'); },
+        flip() {
+          side = side === 'white' ? 'black' : 'white';
+          board.setOrientation(side);
+        },
+        arrows() {
+          arrowsOn = !arrowsOn;
+          board.setArrows(arrowsOn ? ARROWS : []);
+        },
+        play() {
+          board.setInteractive(true);
+          log.textContent = 'interactive: move for the side to play';
+        },
+        async promo() {
+          chess = new Chess('2r1k3/1P3ppp/8/8/8/8/5PPP/6K1 w - - 0 1');
+          await board.setPosition(chess.fen());
+          board.setArrows([]);
+          board.setInteractive(true);
+          log.textContent = 'promote b7: push b8 or take c8';
+        },
+        reset() { void italian(); },
+      };
+      document.querySelector('.demo__controls').addEventListener('click', (e) => {
+        const act = e.target.closest('button')?.dataset.act;
+        if (act) actions[act]();
+      });
+      window.demo = { board, actions };
+      void italian();
+    </script>
+  </body>
+</html>
