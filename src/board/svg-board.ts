@@ -723,7 +723,8 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   };
 
   function onKeyDown(e: KeyboardEvent) {
-    if (promo || destroyed) return;
+    // A read-only board (Explore) leaves the keys to the screen, which steps with ←/→.
+    if (promo || destroyed || !interactive) return;
     const step = KEY_STEP[e.key];
     if (step) {
       e.preventDefault();
@@ -795,6 +796,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
       closePromo(true);
       clearFlashes();
       chess = next;
+      root.dataset.fen = next.fen();
       pending = false;
       selected = null;
       lastMove = opts.lastMove ?? null;

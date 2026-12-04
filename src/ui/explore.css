@@ -1,0 +1,480 @@
+/* Explore (Figma 6:2 desktop, 9:1365 phone). Phone: the board first at full width,
+   then the move in gold, its idea and Back / Next within thumb reach; the move strip
+   scrolls sideways below. Desktop: board + idea on the stage, and a panel on the
+   right with the opening, the move list and Back / Next. */
+
+.explore {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* On a phone both columns dissolve so their parts can be ordered in one stack. */
+.explore__stage,
+.explore__panel { display: contents; }
+
+.explore__head { order: 1; }
+.explore__honesty { order: 2; }
+.explore__board { order: 3; }
+.explore__teach { order: 4; }
+.explore__nav { order: 5; }
+.explore__moves { order: 6; }
+
+/* ---------- head ---------- */
+.explore__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.explore__label { color: var(--color-text-faint); }
+
+/* Phone: one line for the name with the ECO label beside it, so the board starts higher. */
+@media (max-width: 1023.98px) {
+  .explore__head {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: var(--space-3);
+  }
+
+  .explore__title { order: 1; }
+  .explore__label { order: 2; }
+  .explore__line { order: 3; flex-basis: 100%; }
+}
+
+.explore__title {
+  font-family: var(--type-title-family);
+  font-size: var(--type-title-size);
+  line-height: var(--type-title-line);
+  font-weight: var(--type-title-weight);
+  letter-spacing: var(--type-title-tracking);
+  outline: none;
+}
+
+.explore__line {
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-muted);
+}
+
+/* ---------- honesty: calm, but plainly readable ---------- */
+.explore__honesty {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-stage-2);
+  box-shadow: inset 0 1px 0 var(--color-line-hairline);
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-muted);
+}
+
+.explore__honesty-lead {
+  font-weight: var(--type-body-strong-weight);
+  color: var(--color-text-primary);
+}
+
+/* ---------- board ---------- */
+.explore__board { width: 100%; }
+
+/* Read-only here: let the page scroll vertically, keep sideways drags for the swipe. */
+.explore__board .tb-grid { touch-action: pan-y; }
+
+/* ---------- the move and its idea ---------- */
+.explore__teach {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.explore__move {
+  font-family: var(--type-move-family);
+  font-size: var(--type-move-size);
+  line-height: var(--type-move-line);
+  font-weight: var(--type-move-weight);
+  letter-spacing: var(--type-move-tracking);
+  color: var(--color-accent-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.explore__idea {
+  font-family: var(--type-idea-family);
+  font-size: var(--type-idea-size);
+  line-height: var(--type-idea-line);
+  font-weight: var(--type-idea-weight);
+  color: var(--color-text-primary);
+}
+
+.explore__hint {
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-faint);
+}
+
+.explore__trap { margin-top: var(--space-2); }
+
+.explore__plans {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-stage-1);
+  text-align: left;
+}
+
+.explore__plans-title { color: var(--color-text-faint); }
+
+.explore__plans-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  font-family: var(--type-body-family);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+}
+
+.explore__plans-list li::marker { color: var(--color-accent-gold); }
+
+.explore [hidden] { display: none !important; }
+
+/* ---------- trap note (Figma 4:65) ---------- */
+.trapnote {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-trap-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-trap-fill) 55%, transparent);
+  text-align: left;
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.trapnote__mark {
+  color: var(--color-trap-text);
+  font-weight: var(--type-title-weight);
+}
+
+.trapnote__title {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--color-trap-text);
+  font-weight: var(--type-body-strong-weight);
+}
+
+.trapnote__text { color: var(--color-text-primary); text-wrap: pretty; }
+
+.trapnote__link {
+  display: block;
+  width: fit-content;
+  padding-block: var(--space-2) var(--space-1);
+  color: var(--color-trap-text);
+  font-weight: var(--type-body-strong-weight);
+  text-underline-offset: 3px;
+}
+
+/* ---------- Back / Next ---------- */
+.explore__nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: var(--space-3);
+}
+
+.explore__nav .btn { width: 100%; padding-inline: var(--space-4); }
+
+.explore__back:disabled {
+  cursor: default;
+  color: var(--color-text-faint);
+  box-shadow: inset 0 0 0 1px var(--color-line-hairline);
+  background: transparent;
+}
+
+/* ---------- move list (Figma 4:64) ---------- */
+.explore__moves { min-width: 0; }
+
+.mlist {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mrow {
+  display: grid;
+  grid-template-columns: 2.75em minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--space-2);
+  align-items: center;
+}
+
+.mnum {
+  font-family: var(--type-notation-family);
+  font-size: var(--type-notation-size);
+  line-height: var(--type-notation-line);
+  color: var(--color-text-faint);
+}
+
+.mv {
+  position: relative;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: left;
+  white-space: nowrap;
+  font-family: var(--type-notation-family);
+  font-size: var(--type-notation-size);
+  line-height: var(--type-notation-line);
+  font-weight: var(--type-notation-weight);
+  transition: background-color var(--motion-micro-duration) var(--motion-micro-ease);
+}
+
+.mv:hover { background: var(--color-stage-3); }
+
+.mv.is-current {
+  background: var(--color-accent-gold);
+  color: var(--color-accent-on-gold);
+  font-weight: var(--type-notation-strong-weight);
+}
+
+/* The ply a trap grows from carries a small red dot. */
+.mv--trap::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-trap-fill);
+}
+
+.mnote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-1) 0 var(--space-2) calc(2.75em + var(--space-2));
+}
+
+.linechip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 40px;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-stage-2);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  color: var(--color-text-primary);
+  text-align: left;
+  transition: background-color var(--motion-micro-duration) var(--motion-micro-ease);
+}
+
+.linechip:hover { background: var(--color-stage-3); }
+
+.linechip__kicker {
+  font-family: var(--font-sans);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  color: var(--color-text-muted);
+}
+
+.linechip__name {
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  font-weight: var(--type-body-strong-weight);
+}
+
+.linechip--main .linechip__name::before { content: '← '; color: var(--color-text-muted); }
+
+.trapmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-trap-tint);
+  color: var(--color-trap-text);
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  font-weight: var(--type-body-strong-weight);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.trapmark:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.trapmark__dot {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-trap-fill);
+  color: var(--color-text-primary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-title-weight);
+}
+
+/* ---------- not found ---------- */
+.ph__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+/* ---------- phone & tablet ---------- */
+@media (max-width: 1023.98px) {
+  /* Back / Next stay within thumb reach, just above the tab bar. */
+  .explore__nav {
+    position: sticky;
+    bottom: calc(var(--tabbar-height, 64px) + env(safe-area-inset-bottom));
+    z-index: 5;
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-5)) 0;
+    padding: var(--space-3) var(--space-5);
+    background: linear-gradient(to top, var(--color-stage-0) 75%, transparent);
+  }
+
+  /* The list becomes one sideways strip; rows and notes dissolve into it. */
+  .mlist {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin: 0 calc(-1 * var(--space-5));
+    padding: var(--space-1) var(--space-5);
+    scroll-padding-inline: var(--space-5);
+  }
+
+  .mlist::-webkit-scrollbar { display: none; }
+
+  .mrow,
+  .mnote { display: contents; }
+
+  .mnum { flex: none; padding-left: var(--space-2); }
+  .mrow:first-child .mnum { padding-left: 0; }
+
+  .mv { flex: none; min-height: 44px; padding-inline: var(--space-2); }
+
+  .linechip,
+  .trapmark { flex: none; min-height: 44px; white-space: nowrap; margin-inline: var(--space-1); }
+}
+
+/* ---------- desktop ---------- */
+@media (min-width: 1024px) {
+  .explore {
+    /* Where the view starts below the stage padding and the mode tabs (shell.css). */
+    --explore-top: calc(var(--space-10) + 44px + 2 * var(--space-1) + var(--space-8));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(288px, 25vw, 360px);
+    gap: var(--space-8);
+    max-width: 1120px;
+  }
+
+  .explore > * > * { order: 0; }
+
+  .explore__stage {
+    --explore-board: min(100%, 600px, calc(100dvh - 370px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+
+  .explore__board {
+    width: var(--explore-board);
+    min-width: 300px;
+  }
+
+  /* The idea, trap note and plans line up with the board's edges. */
+  .explore__teach {
+    align-items: center;
+    width: var(--explore-board);
+    min-width: 300px;
+    text-align: center;
+  }
+
+  .explore__idea { text-wrap: balance; }
+
+  .explore__trap,
+  .explore__plans { width: 100%; }
+
+  /* Compact on the stage: the title runs into the caption, so the note stays above the fold. */
+  .trapnote__title { display: inline; margin: 0 var(--space-1) 0 0; }
+  .trapnote__link { display: inline; padding: 0; white-space: nowrap; }
+
+  /* The panel fills the viewport below the tabs, like the comp's full-height column.
+     contain: size keeps a long move list from stretching the row: the list scrolls
+     inside the panel, Back / Next sit at its foot, and sticky keeps them in reach. */
+  .explore__panel {
+    contain: size;
+    position: sticky;
+    top: var(--space-6);
+    height: calc(100dvh - var(--explore-top) - var(--space-6));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
+    min-height: 440px;
+    padding: var(--space-6);
+    border-radius: var(--radius-xl);
+    background: var(--color-stage-1);
+    box-shadow: inset 0 1px 0 var(--color-line-hairline);
+  }
+
+  .explore__title {
+    font-family: var(--type-headline-family);
+    font-size: var(--type-headline-size);
+    line-height: var(--type-headline-line);
+    font-weight: var(--type-headline-weight);
+    letter-spacing: var(--type-headline-tracking);
+  }
+
+  .explore__moves {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mlist {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    margin: 0 calc(-1 * var(--space-2));
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .explore__nav { margin-top: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

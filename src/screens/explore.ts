@@ -1,24 +1,410 @@
 import { Chess } from 'chess.js';
 import type { AppContext, ScreenParams } from '../app/context';
+import { parseRoute } from '../app/router';
 import { createSvgBoard } from '../board/svg-board';
-import { findOpening, notFound, placeholder } from './placeholder';
+import { expandLine } from '../data/expand';
+import type { Line, Opening, Ply, Trap } from '../data/types';
+import { h } from '../ui/dom';
+import '../ui/explore.css';
+import { findOpening, placeholder } from './placeholder';
 
-/** Placeholder until the Explore task: the opening's position after its first main-line move. */
+/** Horizontal travel (px) that counts as a swipe on the board. */
+export const SWIPE_PX = 40;
+/** A trap is marked once it shares at least this many plies with the line. */
+export const TRAP_MIN_PREFIX = 4;
+
+/** "4. Nxe5" for White's plies, "5… d6" for Black's. `i` is the 0-based ply index. */
+export function moveLabel(i: number, san: string): string {
+  const no = Math.floor(i / 2) + 1;
+  return i % 2 === 0 ? `${no}. ${san}` : `${no}… ${san}`;
+}
+
+export interface TrapMark {
+  /** Cursor value (1-based ply count) of the last ply the trap shares with the line. */
+  n: number;
+  trap: Trap;
+}
+
+/**
+ * Traps that grow out of this line: for each trap, the longest common prefix with
+ * the line's plies. If it is at least TRAP_MIN_PREFIX long, the last shared ply is
+ * where the trap starts.
+ */
+export function trapMarks(plies: Ply[], traps: Trap[]): TrapMark[] {
+  const out: TrapMark[] = [];
+  for (const trap of traps) {
+    let k = 0;
+    while (k < plies.length && k < trap.moves.length && plies[k].san === trap.moves[k].san) k++;
+    if (k >= TRAP_MIN_PREFIX) out.push({ n: k, trap });
+  }
+  return out.sort((a, b) => a.n - b.n);
+}
+
+interface Walk {
+  fens: string[];
+  moves: [string, string][];
+}
+
+function walk(plies: Ply[]): Walk {
+  const g = new Chess();
+  const fens = [g.fen()];
+  const moves: [string, string][] = [];
+  for (const p of plies) {
+    const m = g.move(p.san);
+    moves.push([m.from, m.to]);
+    fens.push(g.fen());
+  }
+  return { fens, moves };
+}
+
+function reducedMotion(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function missing(note: string, extra?: HTMLElement): HTMLElement {
+  const { root } = placeholder({ mode: 'Explore', title: 'Opening not found', note });
+  const text = root.querySelector('.ph__text')!;
+  const actions = h('div', { class: 'ph__actions' }, h('a', { class: 'btn btn--secondary', href: '#/' }, 'Back to home'), extra);
+  text.append(actions);
+  return root;
+}
+
+function findLine(o: Opening, id: string | undefined): Line | undefined {
+  if (!id || id === o.main.id) return o.main;
+  return o.sidelines.find((l) => l.id === id);
+}
+
+/**
+ * Explore: walk through a line move by move. The board shows ply `n` (0 = start)
+ * under the spotlight, the move is written in gold with its one-sentence idea below,
+ * and the move list (with branch chips and trap markers) lets the player jump around.
+ */
 export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): () => void {
   const o = findOpening(ctx, params.openingId);
   if (!o) {
-    const root = notFound('Explore', params.openingId ?? '');
+    const root = missing(`There is no opening called “${params.openingId ?? ''}”.`);
     el.append(root);
     return () => root.remove();
   }
-  const { root, boardHost } = placeholder({ mode: `${o.eco} · Explore`, title: o.name, withBoard: true });
+  const first = findLine(o, params.lineId);
+  if (!first) {
+    const root = missing(
+      `The ${o.name} has no line called “${params.lineId}”.`,
+      h('a', { class: 'btn btn--primary', href: `#/explore/${o.id}` }, `Open the ${o.name}`),
+    );
+    el.append(root);
+    return () => root.remove();
+  }
+
+  // ---------- DOM ----------
+  const label = h('p', { class: 't-label explore__label' });
+  const title = h('h1', { class: 'explore__title', tabindex: -1 }, o.name);
+  const lineName = h('p', { class: 'explore__line' });
+  const head = h('header', { class: 'explore__head' }, label, title, lineName);
+
+  const honesty = o.honesty
+    ? h(
+        'p',
+        { class: 'explore__honesty' },
+        h('strong', { class: 'explore__honesty-lead' }, 'Honest note: '),
+        o.honesty,
+      )
+    : null;
+
+  const boardHost = h('div', { class: 'explore__board' });
+
+  const move = h('p', { class: 'explore__move' });
+  const idea = h('p', { class: 'explore__idea' });
+  const hint = h('p', { class: 'explore__hint' }, 'Step through with Next, the arrow keys or a swipe across the board.');
+  const trapSlot = h('div', { class: 'explore__trap' });
+  const plans = h(
+    'section',
+    { class: 'explore__plans', 'aria-labelledby': 'explore-plans' },
+    h('h2', { class: 't-label explore__plans-title', id: 'explore-plans' }, 'Plans from here'),
+    h('ul', { class: 'explore__plans-list' }, ...o.plans.map((p) => h('li', {}, p))),
+  );
+  const teach = h('div', { class: 'explore__teach', 'aria-live': 'polite' }, move, idea, hint, trapSlot, plans);
+
+  const list = h('div', { class: 'mlist' });
+  const listBox = h(
+    'section',
+    { class: 'explore__moves', 'aria-labelledby': 'explore-moves' },
+    h('h2', { class: 'sr-only', id: 'explore-moves' }, 'Moves'),
+    list,
+  );
+
+  const back = h('button', { type: 'button', class: 'btn btn--secondary explore__back' }, h('span', { 'aria-hidden': 'true' }, '←'), 'Back');
+  const next = h(
+    'button',
+    { type: 'button', class: 'btn btn--primary explore__next' },
+    'Next move',
+    h('span', { class: 'btn__arrow', 'aria-hidden': 'true' }, '→'),
+  );
+  const drill = h(
+    'a',
+    { class: 'btn btn--primary explore__drill', href: `#/drill/${o.id}` },
+    'Drill this line',
+    h('span', { class: 'btn__arrow', 'aria-hidden': 'true' }, '→'),
+  );
+  const nav = h('div', { class: 'explore__nav' }, back, next, drill);
+
+  const root = h(
+    'div',
+    { class: 'explore', 'data-opening': o.id },
+    h('div', { class: 'explore__stage' }, boardHost, teach),
+    h('aside', { class: 'explore__panel', 'aria-label': 'Line' }, head, honesty, listBox, nav),
+  );
   el.append(root);
-  const board = createSvgBoard(boardHost!);
+
+  const board = createSvgBoard(boardHost);
+  board.setInteractive(false);
   board.setOrientation(o.side);
-  const g = new Chess();
-  const first = o.main.moves[0] ? g.move(o.main.moves[0].san) : null;
-  void board.setPosition(g.fen(), { lastMove: first ? [first.from, first.to] : undefined, animate: false });
+
+  // ---------- state ----------
+  let line: Line = first;
+  let plies: Ply[] = expandLine(o, line.id);
+  let path: Walk = walk(plies);
+  let marks: TrapMark[] = [];
+  let n = -1;
+  let moveButtons: HTMLButtonElement[] = [];
+
+  function chip(text: string, onClick: () => void, opts: { kicker?: string; cls?: string } = {}): HTMLButtonElement {
+    const b = h(
+      'button',
+      { type: 'button', class: `linechip${opts.cls ? ` ${opts.cls}` : ''}` },
+      opts.kicker ? h('span', { class: 'linechip__kicker' }, opts.kicker) : null,
+      h('span', { class: 'linechip__name' }, text),
+    );
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  /** Annotations (branch chips, trap links) keyed by the 0-based ply index they follow. */
+  function annotations(): Map<number, HTMLElement[]> {
+    const at = new Map<number, HTMLElement[]>();
+    const add = (ply: number, node: HTMLElement) => {
+      const k = Math.max(-1, ply);
+      at.set(k, [...(at.get(k) ?? []), node]);
+    };
+    const onMain = line.id === o!.main.id;
+    const limit = onMain ? plies.length : line.branchPly;
+    for (const s of o!.sidelines) {
+      if (s.id === line.id || s.branchPly > limit) continue;
+      add(
+        s.branchPly - 1,
+        chip(s.name, () => switchLine(s), {
+          kicker: s.deviation ? 'If they don’t play along' : undefined,
+        }),
+      );
+    }
+    if (!onMain) {
+      add(line.branchPly - 1, chip('Back to main line', () => switchLine(o!.main), { cls: 'linechip--main' }));
+    }
+    for (const m of marks) {
+      add(
+        m.n - 1,
+        h(
+          'a',
+          { class: 'trapmark', href: `#/traps/${o!.id}/${m.trap.id}`, 'data-trap': m.trap.id, 'data-n': m.n },
+          h('span', { class: 'trapmark__dot', 'aria-hidden': 'true' }, '!'),
+          `Trap: ${m.trap.name}`,
+        ),
+      );
+    }
+    return at;
+  }
+
+  function buildList(): void {
+    const notes = annotations();
+    const trapAt = new Set(marks.map((m) => m.n));
+    const row = (nodes: HTMLElement[]) => h('div', { class: 'mnote' }, ...nodes);
+    const out: HTMLElement[] = [];
+    moveButtons = [];
+    if (notes.has(-1)) out.push(row(notes.get(-1)!));
+    for (let i = 0; i < plies.length; i += 2) {
+      const cells: HTMLElement[] = [h('span', { class: 'mnum', 'aria-hidden': 'true' }, `${i / 2 + 1}.`)];
+      for (const j of [i, i + 1]) {
+        if (j >= plies.length) break;
+        const target = j + 1;
+        const b = h(
+          'button',
+          {
+            type: 'button',
+            class: `mv${j % 2 ? ' mv--black' : ''}${trapAt.has(target) ? ' mv--trap' : ''}`,
+            'data-n': target,
+            'aria-label': moveLabel(j, plies[j].san) + (trapAt.has(target) ? ' (a trap starts here)' : ''),
+          },
+          plies[j].san,
+        );
+        b.addEventListener('click', () => go(target));
+        moveButtons.push(b);
+        cells.push(b);
+      }
+      out.push(h('div', { class: 'mrow' }, ...cells));
+      const after = [...(notes.get(i) ?? []), ...(notes.get(i + 1) ?? [])];
+      if (after.length) out.push(row(after));
+    }
+    list.replaceChildren(...out);
+  }
+
+  function renderHead(): void {
+    const onMain = line.id === o!.main.id;
+    label.textContent = `${o!.eco} · ${onMain ? 'Main line' : 'Sideline'}`;
+    lineName.textContent = onMain ? '' : line.name;
+    lineName.hidden = onMain;
+  }
+
+  function renderTrapNote(): void {
+    const m = marks.find((x) => x.n === n);
+    if (!m) {
+      trapSlot.replaceChildren();
+      trapSlot.hidden = true;
+      return;
+    }
+    trapSlot.hidden = false;
+    trapSlot.replaceChildren(
+      h(
+        'div',
+        { class: 'trapnote', 'data-trap': m.trap.id },
+        h('span', { class: 'trapnote__mark', 'aria-hidden': 'true' }, '!'),
+        h(
+          'p',
+          { class: 'trapnote__body' },
+          h('strong', { class: 'trapnote__title' }, `Trap: ${m.trap.name}`),
+          h('span', { class: 'trapnote__text' }, m.trap.caption),
+          ' ',
+          h(
+            'a',
+            { class: 'trapnote__link', href: `#/traps/${o!.id}/${m.trap.id}` },
+            'See it in the Gambit Room',
+            h('span', { 'aria-hidden': 'true' }, ' →'),
+          ),
+        ),
+      ),
+    );
+  }
+
+  function reveal(): void {
+    const cur = n > 0 ? moveButtons[n - 1] : null;
+    const behavior: ScrollBehavior = reducedMotion() ? 'auto' : 'smooth';
+    if (typeof list.scrollTo !== 'function') return;
+    if (list.scrollWidth > list.clientWidth + 1) {
+      const left = cur ? cur.offsetLeft - (list.clientWidth - cur.offsetWidth) / 2 : 0;
+      list.scrollTo({ left: Math.max(0, left), behavior });
+    } else if (list.scrollHeight > list.clientHeight + 1) {
+      if (!cur) return list.scrollTo({ top: 0, behavior });
+      const pad = 8;
+      if (cur.offsetTop - pad < list.scrollTop) list.scrollTo({ top: cur.offsetTop - pad, behavior });
+      else if (cur.offsetTop + cur.offsetHeight + pad > list.scrollTop + list.clientHeight) {
+        list.scrollTo({ top: cur.offsetTop + cur.offsetHeight + pad - list.clientHeight, behavior });
+      }
+    }
+  }
+
+  function go(target: number, opts: { animate?: boolean } = {}): void {
+    const t = Math.max(0, Math.min(plies.length, target));
+    if (t === n && !opts.animate) return;
+    const animate = opts.animate ?? t === n + 1;
+    n = t;
+    root.dataset.n = String(n);
+
+    void board.setPosition(path.fens[n], { lastMove: n > 0 ? path.moves[n - 1] : undefined, animate });
+    board.setArrows(n > 0 ? plies[n - 1].arrows ?? [] : []);
+
+    const atStart = n === 0;
+    const atEnd = n === plies.length;
+    move.hidden = atStart;
+    move.textContent = atStart ? '' : moveLabel(n - 1, plies[n - 1].san);
+    idea.textContent = atStart ? o!.summary : plies[n - 1].idea;
+    hint.hidden = !atStart;
+    plans.hidden = !atEnd;
+    renderTrapNote();
+
+    back.disabled = atStart;
+    next.hidden = atEnd;
+    drill.hidden = !atEnd;
+    root.classList.toggle('explore--end', atEnd);
+
+    moveButtons.forEach((b, i) => {
+      const on = i === n - 1;
+      b.classList.toggle('is-current', on);
+      if (on) b.setAttribute('aria-current', 'step');
+      else b.removeAttribute('aria-current');
+    });
+    reveal();
+  }
+
+  function setLine(l: Line, cursor: number): void {
+    line = l;
+    plies = expandLine(o!, l.id);
+    path = walk(plies);
+    marks = trapMarks(plies, o!.traps);
+    renderHead();
+    buildList();
+    n = -1;
+    go(cursor, { animate: false });
+  }
+
+  function switchLine(l: Line): void {
+    if (l.id === line.id) return;
+    const from = line;
+    const cursor = l.id === o!.main.id ? from.branchPly + 1 : l.branchPly + 1;
+    setLine(l, cursor);
+    const hash = l.id === o!.main.id ? `#/explore/${o!.id}` : `#/explore/${o!.id}/${l.id}`;
+    history.replaceState(history.state, '', hash);
+  }
+
+  // ---------- input ----------
+  back.addEventListener('click', () => go(n - 1));
+  next.addEventListener('click', () => go(n + 1));
+
+  function onKey(e: KeyboardEvent): void {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!root.isConnected || root.closest('[inert]')) return;
+    const t = e.target instanceof HTMLElement ? e.target : null;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const to: Record<string, number> = { ArrowRight: n + 1, ArrowLeft: n - 1, Home: 0, End: plies.length };
+    if (!(e.key in to)) return;
+    e.preventDefault();
+    go(to[e.key]);
+  }
+  document.addEventListener('keydown', onKey);
+
+  let swipe: { id: number; x: number; y: number } | null = null;
+  const onDown = (e: PointerEvent) => {
+    if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  };
+  const onUp = (e: PointerEvent) => {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    const dx = e.clientX - swipe.x;
+    const dy = e.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) <= Math.abs(dy)) return;
+    go(dx < 0 ? n + 1 : n - 1);
+  };
+  const onCancel = () => {
+    swipe = null;
+  };
+  boardHost.addEventListener('pointerdown', onDown);
+  boardHost.addEventListener('pointerup', onUp);
+  boardHost.addEventListener('pointercancel', onCancel);
+
+  // The shell ignores a hash it thinks it is already showing (replaceState does not
+  // tell it about line switches), so follow explicit links to this opening here.
+  function onHash(): void {
+    const r = parseRoute(window.location.hash);
+    if (r.name !== 'explore' || r.params.openingId !== o!.id) return;
+    const l = findLine(o!, r.params.lineId);
+    if (l && l.id !== line.id) setLine(l, 0);
+  }
+  window.addEventListener('hashchange', onHash);
+
+  setLine(line, 0);
+
   return () => {
+    document.removeEventListener('keydown', onKey);
+    window.removeEventListener('hashchange', onHash);
     board.destroy();
     root.remove();
   };

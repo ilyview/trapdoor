@@ -417,6 +417,26 @@ describe('keyboard', () => {
     expect(h.moves).toEqual([]);
   });
 
+  it('leaves keys alone while not interactive, so the screen can step with them', async () => {
+    const h = await mount(START, false);
+    h.grid.focus();
+    const before = h.grid.getAttribute('aria-activedescendant');
+    const e = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    h.grid.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(false);
+    expect(h.grid.getAttribute('aria-activedescendant')).toBe(before);
+  });
+
+  it('exposes the shown position as data-fen', async () => {
+    const h = await mount();
+    const root = h.el.querySelector<HTMLElement>('.tb-board')!;
+    expect(root.dataset.fen).toBe(START);
+    const c = new Chess();
+    c.move('e4');
+    await h.board.setPosition(c.fen());
+    expect(root.dataset.fen).toBe(c.fen());
+  });
+
   it('announces the selected piece and the last move', async () => {
     const h = await mount();
     const live = h.el.querySelector('[aria-live]')!;
