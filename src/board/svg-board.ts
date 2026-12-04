@@ -501,8 +501,13 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     const dx = Math.abs(q.x - p.x);
     const dy = Math.abs(q.y - p.y);
     const knight = (dx === 1 && dy === 2) || (dx === 2 && dy === 1);
-    // The curve leaves along the long leg and arrives along the short one.
-    const C = knight ? (dy > dx ? { x: A.x, y: B.y } : { x: B.x, y: A.y }) : null;
+    // The curve leaves along the long leg and bends towards the short one; the
+    // control point sits a quarter of the way from the L's corner to the straight
+    // line, so the bend reads as a gentle arc rather than a hook.
+    const corner = dy > dx ? { x: A.x, y: B.y } : { x: B.x, y: A.y };
+    const C = knight
+      ? { x: corner.x + ((A.x + B.x) / 2 - corner.x) * 0.25, y: corner.y + ((A.y + B.y) / 2 - corner.y) * 0.25 }
+      : null;
     const unit = (from: { x: number; y: number }, to: { x: number; y: number }) => {
       const l = Math.hypot(to.x - from.x, to.y - from.y);
       return { x: (to.x - from.x) / l, y: (to.y - from.y) / l };

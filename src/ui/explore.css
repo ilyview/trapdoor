@@ -381,9 +381,11 @@
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    margin: 0 calc(-1 * var(--space-5));
-    padding: var(--space-1) var(--space-5);
-    scroll-padding-inline: var(--space-5);
+    /* Full bleed to the screen edges, with the first move lined up with the column. */
+    --explore-bleed: max(var(--space-5), calc(50vw - 50%));
+    margin: 0 calc(-1 * var(--explore-bleed));
+    padding: var(--space-1) var(--explore-bleed);
+    scroll-padding-inline: var(--explore-bleed);
   }
 
   .mlist::-webkit-scrollbar { display: none; }
@@ -405,7 +407,7 @@
   /* Three zones: the shell's rail, this stage, and the line panel fixed to the right
      edge at full height. The shell keeps the stage (and its mode tabs) clear of it. */
   .shell {
-    --explore-panel: clamp(300px, 26vw, 380px);
+    --explore-panel: clamp(320px, 26vw, 380px);
   }
 
   .shell[data-route='explore'] .stage {
@@ -503,7 +505,9 @@
 
   .explore__nav {
     margin-top: auto;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     gap: var(--space-3);
   }
+
+  .explore__nav .btn { padding-inline: var(--space-3); white-space: nowrap; }
 }
