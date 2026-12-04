@@ -3,6 +3,7 @@
 
 .tb-board {
   position: relative;
+  isolation: isolate;
   width: 100%;
   max-width: 100%;
   -webkit-user-select: none;
@@ -11,28 +12,61 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The stage light: a warm pool on the floor behind the board, fading into the dark
+   page, so the board sits on a lit stage rather than a flat page. */
+.tb-board::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -22% -30% -30%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    var(--color-stage-glow),
+    color-mix(in srgb, var(--color-stage-glow) 40%, transparent) 55%,
+    transparent
+  );
+}
+
+/* A smoked frame: lit along the top edge, darker towards the bottom right, and a
+   long soft shadow down into the stage. */
 .tb-frame {
   position: relative;
-  padding: clamp(5px, 1.6%, 12px);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(to bottom, var(--color-stage-3), var(--color-stage-1) 70%);
+  padding: clamp(6px, 2.5%, 14px);
+  border-radius: clamp(var(--radius-lg), 4%, var(--radius-xl));
+  background: linear-gradient(145deg, var(--color-board-frame), var(--color-stage-1));
   box-shadow:
     inset 0 1px 0 var(--color-line-strong),
     inset 0 0 0 1px var(--color-line-hairline),
-    0 0 0 1px var(--color-stage-0),
-    0 28px 56px -28px var(--color-stage-0);
+    0 2px 4px var(--color-board-vignette),
+    0 24px 48px -12px var(--color-stage-0),
+    0 50px 100px -20px var(--color-stage-0);
 }
 
 .tb-squares {
   position: relative;
 }
 
+/* The squares sit a step into the frame: a dark seam and a soft inner shadow. */
+.tb-squares::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 0 0 1px var(--color-stage-0),
+    inset 0 1px 3px var(--color-board-vignette),
+    inset 0 0 0 1px var(--color-board-vignette);
+}
+
 .tb-grid {
   position: relative;
   touch-action: none;
   outline: none;
-  border-radius: var(--radius-sm);
-  box-shadow: 0 0 0 1px var(--color-stage-0);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .tb-board--interactive .tb-grid { cursor: pointer; }
@@ -57,6 +91,7 @@
 .tb-coord {
   font-family: var(--font-mono);
   font-weight: 500;
+  opacity: 0.85;
 }
 .tb-coord--on-light { fill: var(--color-board-dark); }
 .tb-coord--on-dark { fill: var(--color-board-light); }
@@ -72,18 +107,23 @@
 }
 .tb-light.is-on { opacity: 1; }
 
+.tb-tint { fill: var(--color-board-spotlight); }
+/* Lights out (Drill hint): no wash that would give the move away. */
+.tb-board--lights-out .tb-tint { opacity: 0; }
+
+/* Everything outside the light falls into shadow. */
 .tb-dim {
   fill: var(--color-board-vignette);
   opacity: 0;
   transition: opacity var(--motion-spotlight-duration) var(--motion-spotlight-ease);
 }
-.tb-board--spot .tb-dim { opacity: 0.32; }
+.tb-board--spot .tb-dim { opacity: 0.92; }
 .tb-board--lights-out .tb-dim { opacity: 1; }
 
 /* ---- pieces ---- */
-.tb-rim-flood {
-  flood-color: var(--color-board-light);
-  flood-opacity: 0.7;
+.tb-piece-shadow {
+  flood-color: var(--color-stage-0);
+  flood-opacity: 0.5;
 }
 .tb-lift-shadow {
   flood-color: var(--color-stage-0);
@@ -187,25 +227,26 @@
 /* ---- arrows ---- */
 .tb-arrow-shadow {
   flood-color: var(--color-stage-0);
-  flood-opacity: 0.45;
+  flood-opacity: 0.5;
 }
 .tb-arrow {
   color: var(--color-annotation);
-  opacity: 0.9;
+  opacity: 0.93;
 }
 .tb-arrow--threat { color: var(--color-trap-text); }
 .tb-arrow--plan { opacity: 0.75; }
 .tb-arrow__shaft {
   fill: none;
   stroke: currentColor;
-  stroke-width: 0.15;
+  stroke-width: 0.135;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* A thick round-joined outline in the same colour softens the head's corners. */
 .tb-arrow__head {
   fill: currentColor;
   stroke: currentColor;
-  stroke-width: 0.04;
+  stroke-width: 0.08;
   stroke-linejoin: round;
 }
 

@@ -18,5 +18,6 @@
 .progress__seg--mastered { background: var(--color-text-primary); }
 .progress__seg--learning { background: var(--color-state-learning); }
 .progress__seg--due { background: var(--color-accent-gold); }
-/* "new" is the unlit part of the track: same hue, held back so it reads as empty. */
-.progress__seg--new { background: var(--color-text-faint); opacity: 0.24; }
+/* "new" is the unlit part of the track: a hairline groove, so an empty bar reads as
+   a quiet track rather than a rule under the row. */
+.progress__seg--new { background: var(--color-line-hairline); }

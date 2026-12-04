@@ -1,28 +1,39 @@
-/* Explore (Figma 6:2 desktop, 9:1365 phone). Phone: the board first at full width,
-   then the move in gold, its idea and Back / Next within thumb reach; the move strip
-   scrolls sideways below. Desktop: board + idea on the stage, and a panel on the
-   right with the opening, the move list and Back / Next. */
+/* Explore (Figma 6:2 desktop, 9:1365 phone). Phone: the board first, sized so the
+   move in gold, its idea and Back / Next all fit in the first screen; the move strip
+   scrolls sideways below and the honest note follows it. Desktop: three zones, the
+   board and its idea centred on the stage and a full-height line panel on the right. */
 
 .explore {
+  /* Phone: the tallest board that still leaves the teaching block (header, move,
+     idea, Back / Next: about 290 px) inside the first screen. The whole column takes
+     that width, so the text lines up with the board's edges. */
+  --explore-fit: max(280px, calc(100dvh - var(--tabbar-height, 64px) - env(safe-area-inset-bottom) - 290px));
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   width: 100%;
   min-width: 0;
-  max-width: 560px;
+  max-width: min(560px, var(--explore-fit));
   margin: 0 auto;
 }
+
+/* The board's stage light (a positioned layer) spills past its edges; the text
+   around it paints above it. */
+.explore__head,
+.explore__teach,
+.explore__moves,
+.explore__honesty { position: relative; }
 
 /* On a phone both columns dissolve so their parts can be ordered in one stack. */
 .explore__stage,
 .explore__panel { display: contents; }
 
 .explore__head { order: 1; }
-.explore__honesty { order: 2; }
-.explore__board { order: 3; }
-.explore__teach { order: 4; }
-.explore__nav { order: 5; }
-.explore__moves { order: 6; }
+.explore__board { order: 2; }
+.explore__teach { order: 3; }
+.explore__nav { order: 4; }
+.explore__moves { order: 5; }
+.explore__honesty { order: 6; }
 
 /* ---------- head ---------- */
 .explore__head {
@@ -110,6 +121,7 @@
   line-height: var(--type-idea-line);
   font-weight: var(--type-idea-weight);
   color: var(--color-text-primary);
+  text-wrap: pretty;
 }
 
 .explore__hint {
@@ -390,40 +402,51 @@
 
 /* ---------- desktop ---------- */
 @media (min-width: 1024px) {
+  /* Three zones: the shell's rail, this stage, and the line panel fixed to the right
+     edge at full height. The shell keeps the stage (and its mode tabs) clear of it. */
+  .shell {
+    --explore-panel: clamp(300px, 26vw, 380px);
+  }
+
+  .shell[data-route='explore'] .stage {
+    padding-right: calc(var(--explore-panel) + var(--space-10));
+  }
+
   .explore {
-    /* Where the view starts below the stage padding and the mode tabs (shell.css). */
-    --explore-top: calc(var(--space-10) + 44px + 2 * var(--space-1) + var(--space-8));
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(288px, 25vw, 360px);
-    gap: var(--space-8);
-    max-width: 1120px;
+    display: block;
+    max-width: none;
   }
 
   .explore > * > * { order: 0; }
 
   .explore__stage {
-    --explore-board: min(100%, 600px, calc(100dvh - 370px));
+    --explore-board: min(100%, 600px, calc(100dvh - 330px));
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-5);
+    gap: var(--space-6);
     min-width: 0;
   }
 
   .explore__board {
     width: var(--explore-board);
     min-width: 300px;
+    margin: 0;
   }
 
   /* The idea, trap note and plans line up with the board's edges. */
   .explore__teach {
     align-items: center;
+    gap: var(--space-2);
     width: var(--explore-board);
     min-width: 300px;
     text-align: center;
   }
 
-  .explore__idea { text-wrap: balance; }
+  .explore__idea {
+    max-width: 34em;
+    text-wrap: balance;
+  }
 
   .explore__trap,
   .explore__plans { width: 100%; }
@@ -432,24 +455,25 @@
   .trapnote__title { display: inline; margin: 0 var(--space-1) 0 0; }
   .trapnote__link { display: inline; padding: 0; white-space: nowrap; }
 
-  /* The panel fills the viewport below the tabs, like the comp's full-height column.
-     contain: size keeps a long move list from stretching the row: the list scrolls
-     inside the panel, Back / Next sit at its foot, and sticky keeps them in reach. */
+  /* The line panel: a full-height column on the right, like the comp. The move list
+     scrolls inside it and Back / Next sit at its foot. */
   .explore__panel {
-    contain: size;
-    position: sticky;
-    top: var(--space-6);
-    height: calc(100dvh - var(--explore-top) - var(--space-6));
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    width: var(--explore-panel);
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
     min-width: 0;
-    min-height: 440px;
-    padding: var(--space-6);
-    border-radius: var(--radius-xl);
-    background: var(--color-stage-1);
-    box-shadow: inset 0 1px 0 var(--color-line-hairline);
+    padding: var(--space-8) var(--space-8) var(--space-8) calc(var(--space-8) - var(--space-1));
+    background: var(--column-surface);
+    box-shadow: inset 1px 0 0 var(--color-line-hairline);
   }
+
+  .explore__head { gap: var(--space-3); }
 
   .explore__title {
     font-family: var(--type-headline-family);
@@ -457,6 +481,7 @@
     line-height: var(--type-headline-line);
     font-weight: var(--type-headline-weight);
     letter-spacing: var(--type-headline-tracking);
+    text-wrap: balance;
   }
 
   .explore__moves {
@@ -476,5 +501,9 @@
     padding: var(--space-1) var(--space-2);
   }
 
-  .explore__nav { margin-top: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .explore__nav {
+    margin-top: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-3);
+  }
 }

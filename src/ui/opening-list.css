@@ -38,8 +38,8 @@
 .orow:hover { background: var(--color-stage-2); }
 
 .orow--current {
-  background: var(--color-stage-2);
-  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  background: linear-gradient(90deg, var(--color-stage-3), var(--color-stage-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent-gold-deep) 30%, transparent);
 }
 
 .orow__top {

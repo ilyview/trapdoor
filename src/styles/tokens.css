@@ -5,6 +5,7 @@
   --color-stage-1: #121010;
   --color-stage-2: #1a1715;
   --color-stage-3: #24201d;
+  --color-stage-glow: #2a231d;
   --color-line-hairline: rgba(255,255,255,0.08);
   --color-line-strong: rgba(255,255,255,0.14);
   --color-text-primary: #f1ece3;
@@ -19,6 +20,7 @@
   --color-state-learning: #9cc4b2;
   --color-board-light: #a1978c;
   --color-board-dark: #4d4640;
+  --color-board-frame: #2d2824;
   --color-board-spotlight: rgba(255,230,170,0.3);
   --color-board-vignette: rgba(8,6,5,0.55);
   --color-annotation: #fff1cf;

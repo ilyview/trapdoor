@@ -10,8 +10,17 @@ const PIECE_NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop
 const FALLBACK_PIECE_MS = 280;
 const DRAG_THRESHOLD_PX = 4;
 const FLASH_MS: Record<'error' | 'ok', number> = { error: 400, ok: 560 };
-/** Spotlight radius in squares: gentle on the last move, wide in the Drill "lights out" hint. */
-const SPOT_SCALE = { lastMove: 1.2, hint: 1.75 };
+/**
+ * Spotlight radii in squares. `pool` is the clear area cut out of the dim (it fades
+ * over its outer half), `glow` the warm light under the pieces. The last move gets a
+ * wide pool so the squares around it stay readable; the Drill hint is a tighter beam.
+ */
+const SPOT = {
+  lastMove: { pool: 2.3, glow: 1.45 },
+  hint: { pool: 1.75, glow: 1.2 },
+};
+/** Arrow geometry in board units. */
+const ARROW = { headLen: 0.42, headHalf: 0.25, tipInset: 0.1, startInset: 0.24 };
 
 const PLAN_DASH = 0.2;
 const PLAN_GAP = 0.18;
@@ -67,7 +76,7 @@ interface DragState {
 
 /**
  * The 2D board. One SVG (viewBox 8×8) inside a lit frame; pieces are the shipped
- * webp renders. The board never applies a move itself: it emits a legal move,
+ * Cardinal SVGs. The board never applies a move itself: it emits a legal move,
  * shows it optimistically and ignores further input until the caller answers
  * with setPosition().
  */
@@ -111,7 +120,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     glowGrad.append(el('stop', { offset, 'stop-opacity': opacity }, 'tb-glow-stop'));
   }
   const holeGrad = el('radialGradient', { id: id('hole') });
-  for (const [offset, opacity] of [[0, 1], [0.38, 1], [0.7, 0.45], [1, 0]]) {
+  for (const [offset, opacity] of [[0, 1], [0.42, 1], [0.72, 0.42], [1, 0]]) {
     holeGrad.append(el('stop', { offset, 'stop-color': 'black', 'stop-opacity': opacity }));
   }
   const mask = el('mask', { id: id('mask'), maskUnits: 'userSpaceOnUse', x: -2, y: -2, width: 12, height: 12 });
@@ -119,17 +128,9 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   const holes = [0, 1].map(() => el('circle', { r: 1, fill: url('hole') }, 'tb-light'));
   mask.append(...holes);
 
-  // Black pieces get a faint light rim so they read on dark squares.
-  const rim = el('filter', { id: id('rim'), x: '-10%', y: '-10%', width: '120%', height: '120%' });
-  rim.append(
-    el('feMorphology', { in: 'SourceAlpha', operator: 'dilate', radius: 0.013, result: 'grown' }),
-    el('feGaussianBlur', { in: 'grown', stdDeviation: 0.006, result: 'soft' }),
-    el('feFlood', {}, 'tb-rim-flood'),
-    el('feComposite', { in2: 'soft', operator: 'in', result: 'rim' }),
-  );
-  const rimMerge = el('feMerge');
-  rimMerge.append(el('feMergeNode', { in: 'rim' }), el('feMergeNode', { in: 'SourceGraphic' }));
-  rim.append(rimMerge);
+  // The pieces sit on the board: one soft contact shadow for the whole set.
+  const pieceShadow = el('filter', { id: id('piece-shadow'), x: -1, y: -1, width: 10, height: 10, filterUnits: 'userSpaceOnUse' });
+  pieceShadow.append(el('feDropShadow', { dx: 0, dy: 0.045, stdDeviation: 0.05 }, 'tb-piece-shadow'));
 
   const lift = el('filter', { id: id('lift'), x: '-30%', y: '-30%', width: '160%', height: '170%' });
   lift.append(el('feDropShadow', { dx: 0, dy: 0.14, stdDeviation: 0.07 }, 'tb-lift-shadow'));
@@ -137,7 +138,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   const arrowShadow = el('filter', { id: id('arrow-shadow'), x: -1, y: -1, width: 10, height: 10, filterUnits: 'userSpaceOnUse' });
   arrowShadow.append(el('feDropShadow', { dx: 0, dy: 0.02, stdDeviation: 0.03 }, 'tb-arrow-shadow'));
 
-  defs.append(clip, glowGrad, holeGrad, mask, rim, lift, arrowShadow);
+  defs.append(clip, glowGrad, holeGrad, mask, pieceShadow, lift, arrowShadow);
 
   const layer = (cls: string, attrs: Record<string, string> = {}) => {
     const g = el('g', attrs, cls);
@@ -150,10 +151,12 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   const boardBase = el('rect', { width: 8, height: 8 }, 'tb-base');
   const coordsLayer = layer('tb-coords', { 'aria-hidden': 'true' });
   const glowLayer = layer('tb-glows', { 'clip-path': url('clip') });
+  // The squares of the move itself take a warm wash; the glow pools around them.
+  const tints = [0, 1].map(() => el('rect', { width: 1, height: 1 }, 'tb-light tb-tint'));
   const glows = [0, 1].map(() => el('circle', { r: 1, fill: url('glow') }, 'tb-light'));
-  glowLayer.append(...glows);
+  glowLayer.append(...tints, ...glows);
   const underLayer = layer('tb-under');
-  const piecesLayer = layer('tb-pieces');
+  const piecesLayer = layer('tb-pieces', { filter: url('piece-shadow') });
   const dim = el('rect', { width: 8, height: 8, mask: url('mask'), 'clip-path': url('clip') }, 'tb-dim');
   svg.append(dim);
   const targetsLayer = layer('tb-targets');
@@ -263,8 +266,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   // ---------- pieces ----------
   function makePiece(sq: string, code: string): SVGGElement {
     const g = el('g', { 'data-square': sq, 'data-piece': code }, `tb-piece tb-piece--${code[0]}`);
-    const img = el('image', { href: pieceUrl(code), x: 0.03, y: 0.02, width: 0.94, height: 0.94 }, 'tb-piece__img');
-    if (code[0] === 'b') img.setAttribute('filter', url('rim'));
+    const img = el('image', { href: pieceUrl(code), x: 0.05, y: 0.04, width: 0.9, height: 0.9 }, 'tb-piece__img');
     g.append(img);
     const { x, y } = squareXY(sq, orientation);
     g.style.transform = translate(x, y);
@@ -429,19 +431,20 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   }
 
   // ---------- spotlight, ring, flashes ----------
-  function placeLight(i: number, sq: string | null, scale: number, instant: boolean) {
-    const pair = [glows[i], holes[i]];
+  function placeLight(i: number, sq: string | null, spot: { pool: number; glow: number }, instant: boolean) {
+    const pair = [glows[i], holes[i], tints[i]];
     if (!sq) {
       for (const n of pair) n.classList.remove('is-on');
       return;
     }
     const { x, y } = squareXY(sq, orientation);
-    const t = translate(x + 0.5, y + 0.5, scale);
     const wasOn = glows[i].classList.contains('is-on');
     for (const n of pair) {
       if (!wasOn || instant) n.style.transition = 'none';
-      n.style.transform = t;
     }
+    glows[i].style.transform = translate(x + 0.5, y + 0.5, spot.glow);
+    holes[i].style.transform = translate(x + 0.5, y + 0.5, spot.pool);
+    tints[i].style.transform = translate(x, y);
     if (!wasOn || instant) {
       reflow();
       for (const n of pair) n.style.transition = '';
@@ -451,9 +454,9 @@ export function createSvgBoard(host: HTMLElement): BoardView {
 
   function updateLights(instant = false) {
     const spots = hint ? [hint, hint] : lastMove ? [lastMove[0], lastMove[1]] : [];
-    const scale = hint ? SPOT_SCALE.hint : SPOT_SCALE.lastMove;
-    placeLight(0, spots[0] ?? null, scale, instant);
-    placeLight(1, spots[1] ?? null, scale, instant);
+    const spot = hint ? SPOT.hint : SPOT.lastMove;
+    placeLight(0, spots[0] ?? null, spot, instant);
+    placeLight(1, spots[1] ?? null, spot, instant);
     root.classList.toggle('tb-board--lights-out', !!hint);
     root.classList.toggle('tb-board--spot', !hint && !!lastMove);
     if (hint) {
@@ -485,54 +488,79 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   }
 
   // ---------- arrows ----------
+  /**
+   * One arrow: a round-capped shaft and a soft, round-cornered head. Knight jumps
+   * bend in one gentle curve (a quadratic through the corner of their L) instead of
+   * a right angle; everything else is straight.
+   */
+  function arrowShape(a: Arrow): { d: string; head: string; length: number } {
+    const p = squareXY(a.from, orientation);
+    const q = squareXY(a.to, orientation);
+    const A = { x: p.x + 0.5, y: p.y + 0.5 };
+    const B = { x: q.x + 0.5, y: q.y + 0.5 };
+    const dx = Math.abs(q.x - p.x);
+    const dy = Math.abs(q.y - p.y);
+    const knight = (dx === 1 && dy === 2) || (dx === 2 && dy === 1);
+    // The curve leaves along the long leg and arrives along the short one.
+    const C = knight ? (dy > dx ? { x: A.x, y: B.y } : { x: B.x, y: A.y }) : null;
+    const unit = (from: { x: number; y: number }, to: { x: number; y: number }) => {
+      const l = Math.hypot(to.x - from.x, to.y - from.y);
+      return { x: (to.x - from.x) / l, y: (to.y - from.y) / l };
+    };
+    const u = unit(C ?? A, B);
+    const tip = { x: B.x - u.x * ARROW.tipInset, y: B.y - u.y * ARROW.tipInset };
+    const base = { x: tip.x - u.x * ARROW.headLen, y: tip.y - u.y * ARROW.headLen };
+    // The shaft runs a little under the head so the round cap never shows past it.
+    const shaftEnd = { x: tip.x - u.x * ARROW.headLen * 0.7, y: tip.y - u.y * ARROW.headLen * 0.7 };
+    // Start a little off the centre so the moving piece stays visible.
+    const s0 = unit(A, C ?? B);
+    const start = { x: A.x + s0.x * ARROW.startInset, y: A.y + s0.y * ARROW.startInset };
+    const f = (n: number) => n.toFixed(3);
+    let d: string;
+    let length: number;
+    if (C) {
+      d = `M${f(start.x)} ${f(start.y)} Q${f(C.x)} ${f(C.y)} ${f(shaftEnd.x)} ${f(shaftEnd.y)}`;
+      length = 0;
+      let prev = start;
+      for (let i = 1; i <= 24; i++) {
+        const t = i / 24;
+        const m = 1 - t;
+        const pt = {
+          x: m * m * start.x + 2 * m * t * C.x + t * t * shaftEnd.x,
+          y: m * m * start.y + 2 * m * t * C.y + t * t * shaftEnd.y,
+        };
+        length += Math.hypot(pt.x - prev.x, pt.y - prev.y);
+        prev = pt;
+      }
+    } else {
+      d = `M${f(start.x)} ${f(start.y)} L${f(shaftEnd.x)} ${f(shaftEnd.y)}`;
+      length = Math.hypot(shaftEnd.x - start.x, shaftEnd.y - start.y);
+    }
+    const head = [
+      tip,
+      { x: base.x - u.y * ARROW.headHalf, y: base.y + u.x * ARROW.headHalf },
+      { x: base.x + u.x * 0.06, y: base.y + u.y * 0.06 },
+      { x: base.x + u.y * ARROW.headHalf, y: base.y - u.x * ARROW.headHalf },
+    ]
+      .map((n, i) => `${i ? 'L' : 'M'}${f(n.x)} ${f(n.y)}`)
+      .join(' ');
+    return { d, head: `${head} Z`, length };
+  }
+
   function renderArrows() {
     arrowsLayer.replaceChildren();
     for (const a of arrows) {
       if (a.from === a.to) continue;
-      const p = squareXY(a.from, orientation);
-      const q = squareXY(a.to, orientation);
-      const A = { x: p.x + 0.5, y: p.y + 0.5 };
-      const B = { x: q.x + 0.5, y: q.y + 0.5 };
-      const dx = Math.abs(q.x - p.x);
-      const dy = Math.abs(q.y - p.y);
-      const knight = (dx === 1 && dy === 2) || (dx === 2 && dy === 1);
-      // Knight jumps bend once, along the long leg first.
-      const pts = knight ? [A, dy > dx ? { x: A.x, y: B.y } : { x: B.x, y: A.y }, B] : [A, B];
-      const prev = pts[pts.length - 2];
-      const len = Math.hypot(B.x - prev.x, B.y - prev.y);
-      const ux = (B.x - prev.x) / len;
-      const uy = (B.y - prev.y) / len;
-      const headLen = 0.38;
-      const headHalf = 0.22;
-      const tip = { x: B.x - ux * 0.12, y: B.y - uy * 0.12 };
-      const base = { x: tip.x - ux * headLen, y: tip.y - uy * headLen };
-      const shaftEnd = { x: tip.x - ux * headLen * 0.8, y: tip.y - uy * headLen * 0.8 };
-      // Start a little off the centre so the moving piece stays visible.
-      const first = pts[1];
-      const fl = Math.hypot(first.x - A.x, first.y - A.y);
-      const start = { x: A.x + ((first.x - A.x) / fl) * 0.22, y: A.y + ((first.y - A.y) / fl) * 0.22 };
-      const mid = pts.slice(1, -1);
-      const f = (n: number) => n.toFixed(3);
-      const d = [`M${f(start.x)} ${f(start.y)}`, ...mid.map((m) => `L${f(m.x)} ${f(m.y)}`), `L${f(shaftEnd.x)} ${f(shaftEnd.y)}`].join(' ');
-      const head = [
-        tip,
-        { x: base.x - uy * headHalf, y: base.y + ux * headHalf },
-        { x: base.x + uy * headHalf, y: base.y - ux * headHalf },
-      ]
-        .map((n) => `${f(n.x)},${f(n.y)}`)
-        .join(' ');
+      const { d, head, length } = arrowShape(a);
       const g = el('g', { 'data-from': a.from, 'data-to': a.to }, `tb-arrow tb-arrow--${a.tone ?? 'move'}`);
       const shaft = el('path', { d }, 'tb-arrow__shaft');
       if (a.tone === 'plan') {
         // Dashes end flush with the head instead of leaving a gap before it.
-        const line = [start, ...mid, shaftEnd];
-        let total = 0;
-        for (let i = 1; i < line.length; i++) total += Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y);
         const period = PLAN_DASH + PLAN_GAP;
         shaft.setAttribute('stroke-dasharray', `${PLAN_DASH} ${PLAN_GAP}`);
-        shaft.setAttribute('stroke-dashoffset', f((((PLAN_DASH - total) % period) + period) % period));
+        shaft.setAttribute('stroke-dashoffset', ((((PLAN_DASH - length) % period) + period) % period).toFixed(3));
       }
-      g.append(shaft, el('polygon', { points: head }, 'tb-arrow__head'));
+      g.append(shaft, el('path', { d: head }, 'tb-arrow__head'));
       arrowsLayer.append(g);
     }
   }

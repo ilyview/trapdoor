@@ -73,6 +73,7 @@ export function createShell(root: HTMLElement, ctx: AppContext, screens: Record<
   function renderNav(): void {
     const active = route?.name ?? 'home';
     frame.classList.toggle('shell--home', active === 'home');
+    frame.dataset.route = active;
     tabs.replaceChildren(
       ...MODES.map((m) =>
         h('a', { class: 'seg__tab', href: modeHref(m.name), 'aria-current': active === m.name ? 'page' : undefined }, m.label),
