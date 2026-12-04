@@ -129,10 +129,38 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   // ---------- DOM ----------
   const label = h('p', { class: 't-label explore__label' });
   // Unsound gambits: the full honest note opens the line; after that a quiet tag keeps it in view.
-  const tag = o.honesty
-    ? h('span', { class: 'explore__tag', title: o.honesty, 'aria-description': o.honesty }, 'Unsound gambit')
+  // It is a real button: keyboard and screen-reader users reach the full text through
+  // aria-describedby, and a tap or click opens it in a small popover (phones have no hover).
+  const tagDesc = o.honesty ? h('span', { class: 'sr-only', id: 'explore-honesty-desc' }, o.honesty) : null;
+  const tagPop = o.honesty
+    ? h('p', { class: 'explore__tagpop', id: 'explore-honesty-pop', hidden: true }, o.honesty)
     : null;
-  const meta = h('div', { class: 'explore__meta' }, label, tag);
+  const tag = o.honesty
+    ? h(
+        'button',
+        {
+          type: 'button',
+          class: 'explore__tag',
+          'aria-describedby': 'explore-honesty-desc',
+          'aria-controls': 'explore-honesty-pop',
+          'aria-expanded': 'false',
+        },
+        'Unsound gambit',
+      )
+    : null;
+  const meta = h('div', { class: 'explore__meta' }, label, tag, tagDesc, tagPop);
+  function setTagOpen(open: boolean): void {
+    if (!tag || !tagPop) return;
+    tagPop.hidden = !open;
+    tag.setAttribute('aria-expanded', String(open));
+  }
+  tag?.addEventListener('click', () => setTagOpen(tagPop!.hidden));
+  meta.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !tagPop || tagPop.hidden) return;
+    e.preventDefault();
+    setTagOpen(false);
+    tag!.focus();
+  });
   // Phone (Figma 9:1365): the wordmark and an opening pill that leads back to the openings.
   const brand = h('span', { class: 'wordmark explore__brand', 'aria-hidden': 'true' }, 'Trapdoor');
   const title = h(
@@ -403,6 +431,8 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     plans.hidden = !atEnd;
     if (honesty) honesty.hidden = !atStart;
     if (tag) tag.hidden = atStart;
+    setTagOpen(false);
+    root.classList.toggle('explore--tagged', !!tag && !atStart);
     renderTrapNote();
     renderAhead();
     revealList();

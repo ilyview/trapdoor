@@ -185,11 +185,38 @@ describe('explore lines', () => {
     expect(note.hidden).toBe(true);
     expect(tag.hidden).toBe(false);
     expect(tag.textContent).toBe('Unsound gambit');
-    expect(tag.getAttribute('aria-description')).toContain('objectively unsound');
     cleanup.pop()!();
     const italian = mountExplore('italian');
     expect(italian.el.querySelector('.explore__honesty')).toBeNull();
     expect(italian.el.querySelector('.explore__tag')).toBeNull();
+  });
+
+  it('makes the honesty tag reachable by keyboard, screen reader and tap', () => {
+    const { el } = mountExplore('halloween');
+    key('ArrowRight');
+    const tag = el.querySelector<HTMLButtonElement>('.explore__tag')!;
+    // A real, focusable button.
+    expect(tag.tagName).toBe('BUTTON');
+    tag.focus();
+    expect(document.activeElement).toBe(tag);
+    // Screen readers get the full text as its description.
+    const desc = el.querySelector(`#${tag.getAttribute('aria-describedby')}`)!;
+    expect(desc.textContent).toContain('objectively unsound');
+    // A click or tap opens the full text; Escape closes it and keeps focus on the tag.
+    const pop = el.querySelector<HTMLElement>(`#${tag.getAttribute('aria-controls')}`)!;
+    expect(pop.hidden).toBe(true);
+    expect(tag.getAttribute('aria-expanded')).toBe('false');
+    tag.click();
+    expect(pop.hidden).toBe(false);
+    expect(pop.textContent).toContain('objectively unsound');
+    expect(tag.getAttribute('aria-expanded')).toBe('true');
+    tag.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(pop.hidden).toBe(true);
+    expect(document.activeElement).toBe(tag);
+    // Stepping the line closes it too.
+    tag.click();
+    key('ArrowRight');
+    expect(pop.hidden).toBe(true);
   });
 
   it('shows a friendly not-found state for unknown openings and lines', () => {

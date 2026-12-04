@@ -499,6 +499,26 @@ describe('animation', () => {
     expect(h.el.querySelector('.tb-board--animating')).toBeNull();
   });
 
+  it('keeps a re-moved piece shadowless until its latest slide lands', async () => {
+    mockReducedMotion(false);
+    const h = await mount();
+    vi.useFakeTimers();
+    const knight = pieceOn(h, 'g1')!;
+    const c = new Chess();
+    c.move('Nf3');
+    void h.board.setPosition(c.fen(), { lastMove: ['g1', 'f3'], animate: true });
+    expect(knight.classList.contains('tb-piece--moving')).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    c.move('e5');
+    c.move('Ng5');
+    void h.board.setPosition(c.fen(), { lastMove: ['f3', 'g5'], animate: true });
+    // The first slide's timer fires here; it must not restore the shadow mid-slide.
+    await vi.advanceTimersByTimeAsync(150);
+    expect(knight.classList.contains('tb-piece--moving')).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(knight.classList.contains('tb-piece--moving')).toBe(false);
+  });
+
   it('slides the rook when castling and fades captured pieces', async () => {
     mockReducedMotion(false);
     const h = await mount(CASTLE);

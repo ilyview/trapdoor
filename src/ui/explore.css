@@ -8,7 +8,8 @@
   /* Phone: the tallest board that still leaves the header and the teaching block
      inside the first screen. More room is kept on lines with a trap pill. */
   --explore-reserve: 272px;
-  --explore-fit: max(280px, calc(100dvh - var(--tabbar-height, 64px) - env(safe-area-inset-bottom) - var(--explore-reserve)));
+  --explore-tag-row: 0px;
+  --explore-fit: max(280px, calc(100dvh - var(--tabbar-height, 64px) - env(safe-area-inset-bottom) - var(--explore-reserve) - var(--explore-tag-row)));
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -19,6 +20,8 @@
 }
 
 .explore--traps { --explore-reserve: 330px; }
+/* Unsound gambits add the honesty tag row on phones (sidelines already show the label row). */
+.explore--tagged:not(.explore--sideline) { --explore-tag-row: 36px; }
 
 /* The board's stage light (a positioned layer) spills past its edges; everything
    around it paints above it (flex `order` would otherwise paint the board last). */
@@ -70,7 +73,30 @@
   line-height: var(--type-small-line);
   color: var(--color-text-muted);
   white-space: nowrap;
-  cursor: help;
+  /* A button, so it reaches the 24 px minimum target and takes the focus ring. */
+  min-height: 24px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.explore__tag:hover,
+.explore__tag[aria-expanded='true'] {
+  color: var(--color-text-primary);
+  box-shadow: inset 0 0 0 1px var(--color-text-muted);
+}
+
+.explore__tagpop {
+  flex-basis: 100%;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-stage-2);
+  box-shadow: inset 0 0 0 1px var(--color-line-hairline);
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-muted);
 }
 
 .explore__title {
@@ -437,7 +463,10 @@
   .explore__title { order: 2; font: inherit; }
 
   .explore__meta { display: none; order: 3; flex-basis: 100%; }
-  .explore--sideline .explore__meta { display: flex; }
+  .explore--sideline .explore__meta,
+  .explore--tagged .explore__meta { display: flex; }
+  /* Phone shows the label only for sidelines (Figma 9:1365); the honesty tag still shows. */
+  .explore:not(.explore--sideline) .explore__label { display: none; }
 
   .explore__picker {
     display: inline-flex;

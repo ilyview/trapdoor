@@ -293,11 +293,18 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   }
 
   /** Pieces in motion skip their shadow filter until they land (smooth on phones). */
+  const movingToken = new WeakMap<SVGGElement, number>();
+  let movingSeq = 0;
   function markMoving(gs: SVGGElement[], ms: number) {
     if (!gs.length) return;
-    for (const g of gs) g.classList.add('tb-piece--moving');
+    const token = ++movingSeq;
+    for (const g of gs) {
+      g.classList.add('tb-piece--moving');
+      movingToken.set(g, token);
+    }
     later(() => {
-      for (const g of gs) g.classList.remove('tb-piece--moving');
+      // Only the latest slide for a piece may restore its shadow.
+      for (const g of gs) if (movingToken.get(g) === token) g.classList.remove('tb-piece--moving');
     }, ms + 20);
   }
 
