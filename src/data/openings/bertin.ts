@@ -32,7 +32,7 @@ export const bertin: Opening = {
       m('fxg3', 'Black takes another pawn.'),
       m('O-O', 'Castle and let Black take on h2 with check, because your pieces reach the king first.'),
       m('gxh2+', 'Black grabs a third pawn with check.'),
-      m('Kh1', 'Step into the corner, where the Black pawn on h2 now shields your king.'),
+      m('Kh1', 'Step into the corner, where the Black pawn on h2 blocks checks coming down the h-pawn column.'),
       m('d5', 'The best reply: Black gives a pawn back to block your bishop and get developed.'),
       m('exd5', 'Take the pawn and open lines toward the Black king.'),
       m('Bg4', 'Black develops and puts pressure on your knight.'),
@@ -153,7 +153,7 @@ export const bertin: Opening = {
   plans: [
     'Castle early so your rook on f1 joins the bishop against f7.',
     'Do not worry about the lost pawns; use the time to develop every piece.',
-    'After Kh1 your king is safe, hidden behind the Black pawn on h2.',
+    'After Kh1 the Black pawn on h2 blocks some checks, but your king has few defenders, so keep attacking.',
     'Watch for Bxf7+ followed by Ne5+ whenever f7 is guarded only by the king.',
   ],
 };

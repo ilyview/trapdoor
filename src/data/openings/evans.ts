@@ -79,7 +79,7 @@ export const evans: Opening = {
         m('Qg6', 'The queen steps aside but keeps f7 covered.'),
         m('Nxc3', 'Win a pawn back and bring another piece into play.'),
         m('Nge7', 'Black develops and prepares to castle.'),
-        m('Ba3', 'Put the bishop on a long diagonal aimed at the e7 knight and the Black king.'),
+        m('Ba3', 'Put the bishop on a long diagonal toward the e7 knight and the squares next to the Black king.'),
         m('O-O', 'Black castles anyway.'),
         m('Rad1', 'Bring your last rook to the center, so every piece works for the pawns you gave.'),
       ],

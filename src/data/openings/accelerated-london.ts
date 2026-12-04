@@ -10,7 +10,7 @@ export const acceleratedLondon: Opening = {
   lichessName: "Queen's Pawn Game: Accelerated London System",
   side: 'white',
   summary:
-    'A sturdy setup you can play every game: get the bishop out fast, build a rock-solid pawn chain, then attack the king with Ne5, f4 and the queen.',
+    'A sturdy setup you can play every game: get the bishop out fast, build a rock-solid diagonal line of pawns, then attack the king with a knight on e5, a pawn on f4 and your queen.',
   main: {
     id: 'main',
     name: 'Main line',
@@ -36,14 +36,14 @@ export const acceleratedLondon: Opening = {
         { from: 'd3', to: 'h7', tone: 'plan' },
       ]),
       m('b6', 'Black prepares to bring the light bishop out to b7.'),
-      m('Ne5', 'Jump into the e5 square, a strong post that Black pawns cannot easily attack.', [
+      m('Ne5', 'Jump into the e5 square, a strong spot that Black pawns cannot easily attack.', [
         { from: 'f3', to: 'e5', tone: 'move' },
       ]),
       m('Bb7', 'Black develops the last minor piece toward the center.'),
       m('f4', 'Back up the knight with a pawn and get ready to attack the king.'),
       m('Ne7', 'Black reroutes the knight toward f5 to bother your bishop.'),
-      m('Qf3', 'Bring the queen toward the kingside, ready to swing to h3 for an attack.', [
-        { from: 'f3', to: 'h3', tone: 'plan' },
+      m('Qf3', 'Bring the queen to f3, where it backs up the f4 pawn and eyes the side where the Black king lives.', [
+        { from: 'f3', to: 'h5', tone: 'plan' },
       ]),
       m('Nf5', 'Black puts the knight on f5, where it eyes your bishop on g3.'),
       m('O-O', 'Castle to safety, and if Black takes on g3 just take back with the h-pawn.'),
@@ -137,7 +137,7 @@ export const acceleratedLondon: Opening = {
     'Play the same setup almost every game: d4, Bf4, e3, c3, Nd2, Ngf3 and Bd3.',
     'If Black offers a trade on d6, step back to g3 and keep your bishop.',
     'Put a knight on e5 and back it up with f4 to build an attacking base.',
-    'Swing the queen to f3 and then h3 to aim at the Black king.',
+    'Put the queen on f3 to back up f4 and point it toward the Black king.',
     'If Black grabs b2 early, look for a knight jump to b5 that threatens c7.',
   ],
 };

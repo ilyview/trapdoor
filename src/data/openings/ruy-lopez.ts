@@ -36,8 +36,8 @@ export const ruyLopez: Opening = {
       m('O-O', 'Black castles.'),
       m('h3', 'Stop a Black bishop from landing on g4 before you push d4.'),
       m('Na5', 'Black chases your best bishop.'),
-      m('Bc2', 'Step back to c2, where the bishop still points at the kingside.'),
-      m('c5', 'Black grabs space on the queenside.'),
+      m('Bc2', 'Step back to c2, where the bishop still points toward the Black king.'),
+      m('c5', 'Black grabs space on the side of the board where the queens started.'),
       m('d4', 'Push d4 now that everything is ready and own the center.', [
         { from: 'd2', to: 'd4', tone: 'move' },
       ]),
@@ -121,7 +121,7 @@ export const ruyLopez: Opening = {
           { from: 'd1', to: 'd7', tone: 'threat' },
         ]),
         m('dxe4', 'If Black takes, the pawn leaves d5 and opens the line between the queens.'),
-        m('Qxd7', 'Take the queen and you come out a queen for a rook ahead.'),
+        m('Qxd7', 'Take the queen, and you have won a queen and a knight for your rook.'),
       ],
     },
     {
@@ -168,6 +168,6 @@ export const ruyLopez: Opening = {
     'Keep steady pressure on the e5 pawn with the bishop and later d4.',
     'Play c3, h3 and then d4 to build a big pawn center.',
     'Send the queen knight on a trip from d2 to f1 to g3, toward the Black king.',
-    'Never push d4 before c3 in this setup, or Black can trap your bishop.',
+    'In this setup, play c3 before d4, or Black can trap your bishop.',
   ],
 };

@@ -96,7 +96,7 @@ export const halloween: Opening = {
       name: 'Mate on f7',
       side: 'for',
       punchlinePly: 16,
-      caption: 'Even after the best defence, Qf3 and Bc4 mate on f7 if Black just develops.',
+      caption: 'After the usual knight retreats, Qf3 and Bc4 mate on f7 if Black just develops.',
       moves: [
         m('e4', 'Take the center.'),
         m('e5', 'Black does the same.'),
@@ -126,5 +126,6 @@ export const halloween: Opening = {
     'Push d5, f4 and e5 to grab space and keep Black pieces stuck at home.',
     'Aim your bishop and queen at f7 for quick mating chances.',
     'Look for knight jumps to b5 and c7 that hit the king and rook together.',
+    'A careful opponent hits back with Ng6 or by grabbing your f4 pawn, so expect a tough game against them.',
   ],
 };
