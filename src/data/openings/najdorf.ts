@@ -33,7 +33,7 @@ export const najdorf: Opening = {
       m('Be6', 'Develop the bishop to e6, where it controls the d5 and c4 squares.'),
       m('f3', 'White guards e4 and stops your knight from jumping to g4.'),
       m('Be7', 'Develop the bishop so you can castle next.'),
-      m('Qd2', 'White connects the rooks and gets ready to castle queenside.'),
+      m('Qd2', 'White brings the queen out and heads for queenside castling.'),
       m('O-O', 'Castle your king to safety.'),
       m('O-O-O', 'White castles queenside, so the kings are on opposite sides.'),
       m('Nbd7', 'Develop the last knight, which can jump to b6 or c5 later.'),
@@ -77,8 +77,8 @@ export const najdorf: Opening = {
         m('Nc6', 'Develop the knight to its natural square.'),
         m('c3', 'White prepares d4 to build a center.'),
         m('Nf6', 'Develop and attack the e4 pawn.'),
-        m('d4', 'White pushes d4 to grab the center, but forgets that nothing guards the e4 pawn.'),
-        m('Nxe4', 'Grab the e4 pawn, since nothing guards it.'),
+        m('d4', 'White pushes d4 and offers the e4 pawn to get active play quickly.'),
+        m('Nxe4', 'You can take the e4 pawn, but watch for d5 next, which kicks your other knight.'),
         m('d5', 'White kicks your knight on c6.'),
         m('Ne5', 'Jump to the center, where the knight attacks the knight on f3.', [
           { from: 'e5', to: 'f3', tone: 'threat' },
@@ -110,7 +110,7 @@ export const najdorf: Opening = {
       side: 'for',
       punchlinePly: 13,
       caption:
-        'After e5 the White knight on d4 is attacked. If White plays a normal-looking move like Qd2 or f3 out of habit, just take the knight.',
+        'After e5 the White knight on d4 is attacked. If White ignores the pawn attack, for example with Qd2 or f3, just take the knight.',
       moves: [
         m('e4', 'White takes the center.'),
         m('c5', 'Play the Sicilian.'),
@@ -124,7 +124,7 @@ export const najdorf: Opening = {
         m('a6', 'Play the Najdorf move.'),
         m('Be3', 'White develops the bishop.'),
         m('e5', 'Attack the knight on d4 with your pawn.', [{ from: 'e5', to: 'd4', tone: 'threat' }]),
-        m('Qd2', 'White plays the usual queen move on autopilot and forgets that the knight is attacked.'),
+        m('Qd2', 'White plays the usual queen move and ignores that the knight is attacked.'),
         m('exd4', 'Take the knight with your pawn.', [{ from: 'e5', to: 'd4', tone: 'move' }]),
         m('Bxd4', 'White takes back a pawn, but is now down a whole piece.'),
         m('Nc6', 'Develop with an attack on the bishop and enjoy your extra piece.', [

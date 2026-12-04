@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_OPENINGS } from '../../src/data/openings';
 import { expandLine } from '../../src/data/expand';
 import type { Ply } from '../../src/data/types';
-import { loadEco } from '../fixtures/eco/load';
+import { loadEco, type EcoRow } from '../fixtures/eco/load';
 
 const eco = loadEco();
 const IDEA_RE = /^[^.!?]+[.!?]$/;
@@ -21,6 +21,43 @@ function assertIdeas(plies: Ply[], label: string) {
     expect(p.idea.length, `${label} ply ${i} length`).toBeLessThanOrEqual(140);
   });
 }
+
+/** Position part of a FEN (halfmove and fullmove counters stripped). */
+function positionKey(sans: string[]): string | null {
+  const g = new Chess();
+  try {
+    for (const s of sans) g.move(s);
+  } catch {
+    return null;
+  }
+  return g.fen().split(' ').slice(0, 4).join(' ');
+}
+
+/** 'prefix' if the row's moves start the main line, 'position' if they reach the same position, else null. */
+function rowMatches(r: EcoRow, main: string[]): 'prefix' | 'position' | null {
+  if (r.san.length > main.length) return null;
+  if (r.san.every((s, i) => s === main[i])) return 'prefix';
+  const key = positionKey(r.san);
+  return key !== null && key === positionKey(main.slice(0, r.san.length)) ? 'position' : null;
+}
+
+describe('ECO row matching', () => {
+  it('matches the Caro-Kann Classical row by position, not by prefix (3.Nd2 vs 3.Nc3)', () => {
+    const o = ALL_OPENINGS.find((x) => x.id === 'caro-kann');
+    expect(o).toBeDefined();
+    const main = o!.main.moves.map((p) => p.san);
+    const rows = eco.filter((r) => r.name === o!.lichessName && r.eco === o!.eco);
+    expect(rows.length).toBeGreaterThan(0);
+    const kinds = rows.map((r) => rowMatches(r, main));
+    expect(kinds).not.toContain('prefix');
+    expect(kinds).toContain('position');
+  });
+
+  it('rejects a row that reaches a different position', () => {
+    const main = ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4'];
+    expect(rowMatches({ eco: 'X', name: 'x', san: ['e4', 'c6', 'd4', 'd5', 'e5'] }, main)).toBeNull();
+  });
+});
 
 describe('opening data', () => {
   it('has at least one opening and unique ids', () => {
@@ -77,14 +114,10 @@ describe('opening data', () => {
       expect(o.summary.length).toBeGreaterThan(0);
     });
 
-    it('matches a Lichess ECO row that prefixes the main line', () => {
+    it('matches a Lichess ECO row by prefix or by transposition', () => {
       const main = o.main.moves.map((p) => p.san);
       const hit = eco.some(
-        (r) =>
-          r.name === o.lichessName &&
-          r.eco === o.eco &&
-          r.san.length <= main.length &&
-          r.san.every((s, i) => s === main[i]),
+        (r) => r.name === o.lichessName && r.eco === o.eco && rowMatches(r, main) !== null,
       );
       expect(hit, `${o.lichessName} (${o.eco})`).toBe(true);
     });

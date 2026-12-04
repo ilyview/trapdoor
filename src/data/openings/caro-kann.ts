@@ -6,8 +6,8 @@ const m = (san: string, idea: string, arrows?: Arrow[]): Ply =>
 export const caroKann: Opening = {
   id: 'caro-kann',
   name: 'Caro-Kann Defence',
-  eco: 'B15',
-  lichessName: 'Caro-Kann Defense',
+  eco: 'B19',
+  lichessName: 'Caro-Kann Defense: Classical Variation',
   side: 'black',
   summary:
     'A rock-solid answer to 1.e4: support d5 with your c-pawn, get your light bishop out early and punish White when the attack runs out of steam.',
@@ -81,7 +81,7 @@ export const caroKann: Opening = {
           { from: 'g4', to: 'd1', tone: 'threat' },
         ]),
         m('Qb3', 'White moves the queen and attacks your b7 pawn.', [{ from: 'b3', to: 'b7', tone: 'threat' }]),
-        m('Qd7', 'Guard the b7 pawn with your queen, sideways along the row.'),
+        m('Qd7', 'Guard b7 with your queen.'),
         m('Nd2', 'White develops the knight toward f3.'),
         m('e6', 'Open your dark bishop and stay solid in the center.'),
       ],
