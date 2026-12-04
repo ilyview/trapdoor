@@ -38,8 +38,8 @@
 .orow:hover { background: var(--color-stage-2); }
 
 .orow--current {
-  background: linear-gradient(90deg, var(--color-stage-3), var(--color-stage-2));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent-gold-deep) 30%, transparent);
+  background: linear-gradient(90deg, var(--color-stage-glow), var(--color-stage-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent-gold-deep) 25%, transparent);
 }
 
 .orow__top {
@@ -67,7 +67,7 @@
   font-size: var(--type-label-size);
   line-height: var(--type-label-line);
   font-weight: var(--type-label-weight);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-faint);
 }

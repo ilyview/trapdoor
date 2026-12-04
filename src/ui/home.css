@@ -11,7 +11,7 @@
   margin: 0 auto;
 }
 
-.home__brand { padding-top: var(--space-2); }
+.home__brand { padding-top: 0; }
 
 .home__hero {
   display: flex;
@@ -49,23 +49,12 @@
 
 .home__preview { display: none; margin: 0; }
 
-/* ---------- phone: tonight under a warm light, the openings on smoked glass ---------- */
+/* ---------- phone (Figma 9:1289) ---------- */
 @media (max-width: 1023.98px) {
-  .home__hero {
-    position: relative;
-    padding: var(--space-6) var(--space-5) var(--space-5);
-    border-radius: var(--radius-xl);
-    background:
-      radial-gradient(60% 55% at 50% -8%, color-mix(in srgb, var(--color-board-spotlight) 40%, transparent), transparent 75%),
-      radial-gradient(90% 75% at 50% 0%, var(--color-stage-glow), transparent 75%),
-      var(--color-stage-1);
-    box-shadow:
-      inset 0 1px 0 var(--color-line-strong),
-      inset 0 0 0 1px var(--color-line-hairline),
-      0 24px 48px -24px var(--color-stage-0);
-  }
+  .home { gap: var(--space-6); }
 
-  .home__eyebrow { color: var(--color-accent-gold-deep); }
+  .home__hero { gap: var(--space-2); }
+  .home__eyebrow { margin: 0; }
 
   .home__title {
     font-family: var(--type-move-family);
@@ -75,29 +64,12 @@
     letter-spacing: var(--type-move-tracking);
   }
 
-  .home__cta { margin-top: var(--space-5); }
+  .home__sub { margin-top: 0; }
+  .home__cta { margin-top: var(--space-4); }
 
   .home__openings .ogroups { gap: var(--space-6); }
-
-  .home__openings .ogroup__label { padding: 0 var(--space-2); margin-bottom: var(--space-3); }
-
-  /* Each side is one smoked panel; rows breathe inside it instead of reading as a list of rules. */
-  .home__openings .ogroup__list {
-    gap: var(--space-1);
-    padding: var(--space-2);
-    border-radius: var(--radius-xl);
-    background: var(--color-stage-1);
-    box-shadow: inset 0 1px 0 var(--color-line-hairline);
-  }
-
-  .home__openings .orow {
-    gap: var(--space-3);
-    min-height: 60px;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-lg);
-  }
-
-  .home__openings .orow__name { font-weight: var(--type-body-strong-weight); }
+  .home__openings .ogroup__label { padding: 0; margin-bottom: var(--space-2); }
+  .home__openings .ogroup__list { gap: 0; }
 }
 
 /* ---------- settings ---------- */

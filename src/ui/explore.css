@@ -1,28 +1,36 @@
-/* Explore (Figma 6:2 desktop, 9:1365 phone). Phone: the board first, sized so the
-   move in gold, its idea and Back / Next all fit in the first screen; the move strip
-   scrolls sideways below and the honest note follows it. Desktop: three zones, the
-   board and its idea centred on the stage and a full-height line panel on the right. */
+/* Explore. Desktop matches the approved comp (hf-limelight, Figma 6:2): rail, a
+   centre stage with the framed board and the gold move under it, and a full-height
+   line panel on the right. Phone matches Figma 9:1365: wordmark and opening pill,
+   the board, the gold move, its idea, the trap-ahead pill and Back / Next, all in
+   the first screen; the move strip scrolls sideways below. */
 
 .explore {
-  /* Phone: the tallest board that still leaves the teaching block (header, move,
-     idea, Back / Next: about 290 px) inside the first screen. The whole column takes
-     that width, so the text lines up with the board's edges. */
-  --explore-fit: max(280px, calc(100dvh - var(--tabbar-height, 64px) - env(safe-area-inset-bottom) - 290px));
+  /* Phone: the tallest board that still leaves the header and the teaching block
+     inside the first screen. More room is kept on lines with a trap pill. */
+  --explore-reserve: 272px;
+  --explore-fit: max(280px, calc(100dvh - var(--tabbar-height, 64px) - env(safe-area-inset-bottom) - var(--explore-reserve)));
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   width: 100%;
   min-width: 0;
   max-width: min(560px, var(--explore-fit));
   margin: 0 auto;
 }
 
-/* The board's stage light (a positioned layer) spills past its edges; the text
-   around it paints above it. */
+.explore--traps { --explore-reserve: 330px; }
+
+/* The board's stage light (a positioned layer) spills past its edges; everything
+   around it paints above it (flex `order` would otherwise paint the board last). */
 .explore__head,
 .explore__teach,
 .explore__moves,
-.explore__honesty { position: relative; }
+.explore__ahead {
+  position: relative;
+  z-index: 1;
+}
+
+.explore [hidden] { display: none !important; }
 
 /* On a phone both columns dissolve so their parts can be ordered in one stack. */
 .explore__stage,
@@ -31,9 +39,9 @@
 .explore__head { order: 1; }
 .explore__board { order: 2; }
 .explore__teach { order: 3; }
-.explore__nav { order: 4; }
-.explore__moves { order: 5; }
-.explore__honesty { order: 6; }
+.explore__ahead { order: 4; }
+.explore__nav { order: 5; }
+.explore__moves { order: 6; }
 
 /* ---------- head ---------- */
 .explore__head {
@@ -42,21 +50,27 @@
   gap: var(--space-1);
 }
 
+.explore__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
 .explore__label { color: var(--color-text-faint); }
 
-/* Phone: one line for the name with the ECO label beside it, so the board starts higher. */
-@media (max-width: 1023.98px) {
-  .explore__head {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    column-gap: var(--space-3);
-  }
-
-  .explore__title { order: 1; }
-  .explore__label { order: 2; }
-  .explore__line { order: 3; flex-basis: 100%; }
+/* Unsound gambits keep a quiet reminder once the full note has been read. */
+.explore__tag {
+  flex: none;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  font-family: var(--type-small-family);
+  font-size: var(--type-label-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  cursor: help;
 }
 
 .explore__title {
@@ -68,29 +82,13 @@
   outline: none;
 }
 
-.explore__line {
-  font-family: var(--type-small-family);
-  font-size: var(--type-small-size);
-  line-height: var(--type-small-line);
-  color: var(--color-text-muted);
+.explore__picker {
+  color: inherit;
+  text-decoration: none;
 }
 
-/* ---------- honesty: calm, but plainly readable ---------- */
-.explore__honesty {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-stage-2);
-  box-shadow: inset 0 1px 0 var(--color-line-hairline);
-  font-family: var(--type-small-family);
-  font-size: var(--type-small-size);
-  line-height: var(--type-small-line);
-  color: var(--color-text-muted);
-}
-
-.explore__honesty-lead {
-  font-weight: var(--type-body-strong-weight);
-  color: var(--color-text-primary);
-}
+.explore__brand { display: none; }
+.explore__chevron { display: none; }
 
 /* ---------- board ---------- */
 .explore__board { width: 100%; }
@@ -102,7 +100,7 @@
 .explore__teach {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .explore__move {
@@ -131,13 +129,30 @@
   color: var(--color-text-faint);
 }
 
-.explore__trap { margin-top: var(--space-2); }
+/* Honest note: under the summary at the start of an unsound line. */
+.explore__honesty {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-stage-2);
+  box-shadow: inset 0 1px 0 var(--color-line-hairline);
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-muted);
+  text-align: left;
+}
+
+.explore__honesty-lead {
+  font-weight: var(--type-body-strong-weight);
+  color: var(--color-text-primary);
+}
+
+.explore__trap:empty { display: none; }
 
 .explore__plans {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin-top: var(--space-3);
   padding: var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--color-stage-1);
@@ -158,8 +173,6 @@
 }
 
 .explore__plans-list li::marker { color: var(--color-accent-gold); }
-
-.explore [hidden] { display: none !important; }
 
 /* ---------- trap note (Figma 4:65) ---------- */
 .trapnote {
@@ -200,14 +213,46 @@
   text-underline-offset: 3px;
 }
 
+/* ---------- trap ahead (the comp's red note; Figma 9:1618 on phone) ---------- */
+.trapahead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-trap-tint);
+  box-shadow: inset 0 0 0 1px var(--color-trap-text);
+  color: var(--color-trap-text);
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.trapahead__mark {
+  flex: none;
+  font-family: var(--type-notation-family);
+  font-size: var(--type-notation-size);
+  line-height: var(--type-notation-line);
+}
+
+.trapahead__body { padding-block: 2px; }
+.trapahead__title { font-weight: var(--type-small-weight); }
+/* Phone: the pill alone (Figma); the caption waits for the trap itself. */
+.trapahead__text { display: none; }
+
 /* ---------- Back / Next ---------- */
 .explore__nav {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-3);
 }
 
-.explore__nav .btn { width: 100%; padding-inline: var(--space-4); }
+.explore__nav .btn {
+  width: 100%;
+  min-height: 56px;
+  padding-inline: var(--space-4);
+  white-space: nowrap;
+}
 
 .explore__back:disabled {
   cursor: default;
@@ -216,49 +261,56 @@
   background: transparent;
 }
 
-/* ---------- move list (Figma 4:64) ---------- */
+/* ---------- move list ---------- */
 .explore__moves { min-width: 0; }
+
+.mlist__empty {
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-faint);
+}
 
 .mlist {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .mrow {
   display: grid;
-  grid-template-columns: 2.75em minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: var(--space-2);
+  grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
 }
 
-.mnum {
+.mnum,
+.mv {
+  padding: 3px var(--space-2);
   font-family: var(--type-notation-family);
   font-size: var(--type-notation-size);
   line-height: var(--type-notation-line);
-  color: var(--color-text-faint);
 }
+
+.mnum { color: var(--color-text-faint); }
 
 .mv {
   position: relative;
-  min-height: 36px;
-  padding: var(--space-1) var(--space-3);
+  min-height: 30px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-text-primary);
+  color: color-mix(in srgb, var(--color-text-primary), var(--color-text-muted) 50%);
   text-align: left;
   white-space: nowrap;
-  font-family: var(--type-notation-family);
-  font-size: var(--type-notation-size);
-  line-height: var(--type-notation-line);
   font-weight: var(--type-notation-weight);
-  transition: background-color var(--motion-micro-duration) var(--motion-micro-ease);
+  transition:
+    background-color var(--motion-micro-duration) var(--motion-micro-ease),
+    color var(--motion-micro-duration) var(--motion-micro-ease);
 }
 
-.mv:hover { background: var(--color-stage-3); }
+.mv:hover { background: var(--color-stage-3); color: var(--color-text-primary); }
 
 .mv.is-current {
   background: var(--color-accent-gold);
@@ -282,7 +334,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  padding: var(--space-1) 0 var(--space-2) calc(2.75em + var(--space-2));
+  padding: var(--space-1) 0 var(--space-2) 40px;
 }
 
 .linechip {
@@ -361,28 +413,82 @@
   margin-top: var(--space-4);
 }
 
-/* ---------- phone & tablet ---------- */
+/* ---------- phone & tablet (Figma 9:1365) ---------- */
 @media (max-width: 1023.98px) {
+  /* Header row: wordmark left, the opening pill right (it leads back to the openings).
+     The ECO label only shows on a sideline, where it names the line. */
+  .explore__head {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-1) 0;
+  }
+
+  .explore__brand {
+    display: inline-flex;
+    order: 1;
+    gap: var(--space-2);
+    font-size: var(--type-body-size);
+    letter-spacing: 0.18em;
+  }
+
+  .explore__title { order: 2; font: inherit; }
+
+  .explore__meta { display: none; order: 3; flex-basis: 100%; }
+  .explore--sideline .explore__meta { display: flex; }
+
+  .explore__picker {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--color-stage-2);
+    box-shadow: inset 0 0 0 1px var(--color-line-hairline);
+    font-family: var(--type-small-family);
+    font-size: var(--type-small-size);
+    line-height: var(--type-small-line);
+    font-weight: var(--type-small-weight);
+  }
+
+  .explore__chevron {
+    display: block;
+    width: 7px;
+    height: 7px;
+    margin: -3px var(--space-1) 0;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+  }
+
+  .explore__teach,
+  .explore__ahead,
+  .explore__moves { padding-inline: var(--space-2); }
+
+  .explore__teach { margin-top: var(--space-2); }
+
   /* Back / Next stay within thumb reach, just above the tab bar. */
   .explore__nav {
     position: sticky;
     bottom: calc(var(--tabbar-height, 64px) + env(safe-area-inset-bottom));
     z-index: 5;
-    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-5)) 0;
-    padding: var(--space-3) var(--space-5);
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0;
+    padding: var(--space-2) var(--space-5) var(--space-3);
     background: linear-gradient(to top, var(--color-stage-0) 75%, transparent);
   }
 
   /* The list becomes one sideways strip; rows and notes dissolve into it. */
   .mlist {
+    --explore-bleed: max(var(--space-5), calc(50vw - 50%));
     flex-direction: row;
     align-items: center;
     gap: var(--space-1);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    /* Full bleed to the screen edges, with the first move lined up with the column. */
-    --explore-bleed: max(var(--space-5), calc(50vw - 50%));
     margin: 0 calc(-1 * var(--explore-bleed));
     padding: var(--space-1) var(--explore-bleed);
     scroll-padding-inline: var(--explore-bleed);
@@ -396,23 +502,28 @@
   .mnum { flex: none; padding-left: var(--space-2); }
   .mrow:first-child .mnum { padding-left: 0; }
 
-  .mv { flex: none; min-height: 44px; padding-inline: var(--space-2); }
+  .mv { flex: none; min-height: 44px; padding-inline: var(--space-2); color: var(--color-text-primary); }
 
   .linechip,
   .trapmark { flex: none; min-height: 44px; white-space: nowrap; margin-inline: var(--space-1); }
 }
 
-/* ---------- desktop ---------- */
+/* ---------- desktop: the comp's three zones ---------- */
 @media (min-width: 1024px) {
-  /* Three zones: the shell's rail, this stage, and the line panel fixed to the right
-     edge at full height. The shell keeps the stage (and its mode tabs) clear of it. */
+  /* The line panel is fixed to the right edge at full height (380 px at 1440, like
+     the comp); the shell keeps the stage and its mode tabs clear of it, and centres
+     the stage's content in the viewport height. */
   .shell {
-    --explore-panel: clamp(320px, 26vw, 380px);
+    --explore-panel: clamp(320px, 26.4vw, 380px);
   }
 
   .shell[data-route='explore'] .stage {
     padding-right: calc(var(--explore-panel) + var(--space-10));
+    padding-top: max(var(--space-10), calc((100dvh - 758px) / 2));
+    background: var(--color-stage-0);
   }
+
+  .shell[data-route='explore'] .stage__tabs { margin-bottom: var(--space-6); }
 
   .explore {
     display: block;
@@ -422,8 +533,8 @@
   .explore > * > * { order: 0; }
 
   .explore__stage {
-    /* Fits the viewport height, but never below 300 px: short windows scroll instead. */
-    --explore-board: min(100%, max(300px, min(600px, calc(100dvh - 330px))));
+    /* 568 px framed board at 900 px tall; never below 300 px (short windows scroll). */
+    --explore-board: min(100%, max(300px, min(568px, calc(100dvh - 332px))));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -437,29 +548,29 @@
     margin: 0;
   }
 
-  /* The idea, trap note and plans line up with the board's edges. */
+  /* The gold move and its idea, centred under the board. */
   .explore__teach {
     align-items: center;
     gap: var(--space-2);
     width: var(--explore-board);
     min-width: 300px;
+    margin: 0;
     text-align: center;
   }
 
   .explore__idea {
-    max-width: 34em;
-    text-wrap: balance;
+    max-width: 31em;
+    color: color-mix(in srgb, var(--color-text-primary), var(--color-text-muted) 30%);
   }
 
+  .explore__honesty,
   .explore__trap,
-  .explore__plans { width: 100%; }
+  .explore__plans { width: 100%; margin-top: var(--space-2); }
 
   /* Compact on the stage: the title runs into the caption, so the note stays above the fold. */
   .trapnote__title { display: inline; margin: 0 var(--space-1) 0 0; }
   .trapnote__link { display: inline; padding: 0; white-space: nowrap; }
 
-  /* The line panel: a full-height column on the right, like the comp. The move list
-     scrolls inside it and Back / Next sit at its foot. */
   .explore__panel {
     position: fixed;
     top: 0;
@@ -469,11 +580,11 @@
     width: var(--explore-panel);
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--space-4);
     min-width: 0;
-    padding: var(--space-8) var(--space-8) var(--space-8) calc(var(--space-8) - var(--space-1));
+    padding: var(--space-8);
     background: var(--column-surface);
-    box-shadow: inset 1px 0 0 var(--color-line-hairline);
+    box-shadow: inset 1px 0 0 color-mix(in srgb, var(--color-line-hairline) 75%, transparent);
     /* On a very short window the panel itself scrolls rather than crushing the list. */
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -481,10 +592,16 @@
   }
 
   .explore__head,
-  .explore__honesty,
+  .explore__ahead,
   .explore__nav { flex: none; }
 
-  .explore__head { gap: var(--space-3); }
+  .explore__head { gap: var(--space-4); margin-bottom: var(--space-1); }
+
+  /* The comp's label: mono 12, faint, lightly tracked. */
+  .explore__label {
+    font-weight: var(--type-small-weight);
+    letter-spacing: 0.06em;
+  }
 
   .explore__title {
     font-family: var(--type-headline-family);
@@ -496,27 +613,59 @@
   }
 
   .explore__moves {
-    flex: 1 1 auto;
-    min-height: 120px;
+    flex: 0 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
   }
 
   .mlist {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    margin: 0 calc(-1 * var(--space-2));
-    padding: var(--space-1) var(--space-2);
+    margin: calc(-1 * var(--space-1));
+    padding: var(--space-1);
   }
+
+  /* The comp's trap note: tinted red card, bold red lead, soft red text. */
+  .trapahead {
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--color-trap-fill) 8%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-trap-fill) 25%, transparent);
+    color: var(--color-trap-text-soft);
+  }
+
+  .trapahead__mark {
+    font-family: var(--type-small-family);
+    font-size: var(--type-small-size);
+    line-height: var(--type-small-line);
+    font-weight: var(--type-title-weight);
+    color: var(--color-trap-text);
+  }
+
+  .trapahead__body { padding: 0; }
+  .trapahead__title { color: var(--color-trap-text); font-weight: var(--type-title-weight); }
+  .trapahead__text { display: inline; }
 
   .explore__nav {
     margin-top: auto;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     gap: var(--space-3);
   }
 
-  .explore__nav .btn { padding-inline: var(--space-3); white-space: nowrap; }
+  .explore__nav .btn {
+    min-height: 52px;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-lg);
+  }
+
+  .explore__nav .btn--secondary {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-line-strong) 70%, transparent);
+  }
+
+  .explore__next,
+  .explore__drill { font-weight: var(--type-title-weight); }
 }

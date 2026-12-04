@@ -11,16 +11,19 @@ const FALLBACK_PIECE_MS = 280;
 const DRAG_THRESHOLD_PX = 4;
 const FLASH_MS: Record<'error' | 'ok', number> = { error: 400, ok: 560 };
 /**
- * Spotlight radii in squares. `pool` is the clear area cut out of the dim (it fades
- * over its outer half), `glow` the warm light under the pieces. The last move gets a
- * wide pool so the squares around it stay readable; the Drill hint is a tighter beam.
+ * Spotlight, in squares (the comp: a 30% warm wash on the move's squares and an
+ * elliptical pool of light, everything outside it at the vignette's 55%).
+ * Last move: one ellipse, `pool` wide across the move and stretched along it by
+ * `stretch` × its length, centred `bias` of the way from the start to the end square
+ * (a knight's pool leans `lean` of the way towards the corner its arrow curves round).
+ * Drill hint ("lights out"): a round beam of `pool` with a warm `glow` under it.
  */
 const SPOT = {
-  lastMove: { pool: 2.3, glow: 1.45 },
+  lastMove: { pool: 2.2, stretch: 0.27, bias: 0.6, lean: 0.45 },
   hint: { pool: 1.75, glow: 1.2 },
 };
-/** Arrow geometry in board units. */
-const ARROW = { headLen: 0.42, headHalf: 0.25, tipInset: 0.1, startInset: 0.24 };
+/** Arrow geometry in board units (the comp: a 9 px stroke and a 4× marker on a 67.5 px square). */
+const ARROW = { headLen: 0.53, headHalf: 0.27, tipInset: 0, startInset: 0 };
 
 const PLAN_DASH = 0.2;
 const PLAN_GAP = 0.18;
@@ -120,7 +123,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     glowGrad.append(el('stop', { offset, 'stop-opacity': opacity }, 'tb-glow-stop'));
   }
   const holeGrad = el('radialGradient', { id: id('hole') });
-  for (const [offset, opacity] of [[0, 1], [0.42, 1], [0.72, 0.42], [1, 0]]) {
+  for (const [offset, opacity] of [[0, 1], [0.45, 1], [1, 0]]) {
     holeGrad.append(el('stop', { offset, 'stop-color': 'black', 'stop-opacity': opacity }));
   }
   const mask = el('mask', { id: id('mask'), maskUnits: 'userSpaceOnUse', x: -2, y: -2, width: 12, height: 12 });
@@ -132,15 +135,13 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   // piece (not on the whole layer) so a move only re-filters what changed, and a
   // piece in motion drops it altogether (.tb-piece--moving).
   const pieceShadow = el('filter', { id: id('piece-shadow'), x: '-20%', y: '-20%', width: '140%', height: '150%' });
-  pieceShadow.append(el('feDropShadow', { dx: 0, dy: 0.045, stdDeviation: 0.05 }, 'tb-piece-shadow'));
+  pieceShadow.append(el('feDropShadow', { dx: 0, dy: 0.044, stdDeviation: 0.03 }, 'tb-piece-shadow'));
 
   const lift = el('filter', { id: id('lift'), x: '-30%', y: '-30%', width: '160%', height: '170%' });
   lift.append(el('feDropShadow', { dx: 0, dy: 0.14, stdDeviation: 0.07 }, 'tb-lift-shadow'));
 
-  const arrowShadow = el('filter', { id: id('arrow-shadow'), x: -1, y: -1, width: 10, height: 10, filterUnits: 'userSpaceOnUse' });
-  arrowShadow.append(el('feDropShadow', { dx: 0, dy: 0.02, stdDeviation: 0.03 }, 'tb-arrow-shadow'));
 
-  defs.append(clip, glowGrad, holeGrad, mask, pieceShadow, lift, arrowShadow);
+  defs.append(clip, glowGrad, holeGrad, mask, pieceShadow, lift);
 
   const layer = (cls: string, attrs: Record<string, string> = {}) => {
     const g = el('g', attrs, cls);
@@ -155,7 +156,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   const glowLayer = layer('tb-glows', { 'clip-path': url('clip') });
   // The squares of the move itself take a warm wash; the glow pools around them.
   const tints = [0, 1].map(() => el('rect', { width: 1, height: 1 }, 'tb-light tb-tint'));
-  const glows = [0, 1].map(() => el('circle', { r: 1, fill: url('glow') }, 'tb-light'));
+  const glows = [0, 1].map(() => el('circle', { r: 1, fill: url('glow') }, 'tb-light tb-glow'));
   glowLayer.append(...tints, ...glows);
   const underLayer = layer('tb-under');
   const piecesLayer = layer('tb-pieces');
@@ -169,7 +170,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     el('rect', { x: 0.04, y: 0.04, width: 0.92, height: 0.92, rx: 0.07 }, 'tb-ring__line'),
   );
   ringLayer.append(ring);
-  const arrowsLayer = layer('tb-arrows', { filter: url('arrow-shadow') });
+  const arrowsLayer = layer('tb-arrows');
   const cursorRect = el('rect', { x: 0.035, y: 0.035, width: 0.93, height: 0.93, rx: 0.06 }, 'tb-cursor');
   svg.append(cursorRect);
   const dragLayer = layer('tb-drag');
@@ -235,12 +236,12 @@ export function createSvgBoard(host: HTMLElement): BoardView {
         r.append(cell);
         const tone = light ? 'tb-coord tb-coord--on-light' : 'tb-coord tb-coord--on-dark';
         if (col === 0) {
-          const t = el('text', { x: col + 0.07, y: row + 0.23, 'font-size': 0.19 }, tone);
+          const t = el('text', { x: col + 0.074, y: row + 0.2, 'font-size': 0.163 }, tone);
           t.textContent = sq[1];
           coordsLayer.append(t);
         }
         if (row === 7) {
-          const t = el('text', { x: col + 0.93, y: row + 0.93, 'font-size': 0.19, 'text-anchor': 'end' }, tone);
+          const t = el('text', { x: col + 0.926, y: row + 0.94, 'font-size': 0.163, 'text-anchor': 'end' }, tone);
           t.textContent = sq[0];
           coordsLayer.append(t);
         }
@@ -270,7 +271,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     const g = el('g', { 'data-square': sq, 'data-piece': code }, `tb-piece tb-piece--${code[0]}`);
     const img = el(
       'image',
-      { href: pieceUrl(code), x: 0.05, y: 0.04, width: 0.9, height: 0.9, filter: url('piece-shadow') },
+      { href: pieceUrl(code), x: 0.06, y: 0.06, width: 0.88, height: 0.88, filter: url('piece-shadow') },
       'tb-piece__img',
     );
     g.append(img);
@@ -450,32 +451,65 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   }
 
   // ---------- spotlight, ring, flashes ----------
-  function placeLight(i: number, sq: string | null, spot: { pool: number; glow: number }, instant: boolean) {
-    const pair = [glows[i], holes[i], tints[i]];
-    if (!sq) {
-      for (const n of pair) n.classList.remove('is-on');
+  /** Place one light (or switch it off with null), sliding it unless it was off or `instant`. */
+  function setLight(n: SVGElement, transform: string | null, instant: boolean) {
+    if (transform === null) {
+      n.classList.remove('is-on');
       return;
     }
-    const { x, y } = squareXY(sq, orientation);
-    const wasOn = glows[i].classList.contains('is-on');
-    for (const n of pair) {
-      if (!wasOn || instant) n.style.transition = 'none';
-    }
-    glows[i].style.transform = translate(x + 0.5, y + 0.5, spot.glow);
-    holes[i].style.transform = translate(x + 0.5, y + 0.5, spot.pool);
-    tints[i].style.transform = translate(x, y);
+    const wasOn = n.classList.contains('is-on');
+    if (!wasOn || instant) n.style.transition = 'none';
+    n.style.transform = transform;
     if (!wasOn || instant) {
       reflow();
-      for (const n of pair) n.style.transition = '';
+      n.style.transition = '';
     }
-    for (const n of pair) n.classList.add('is-on');
+    n.classList.add('is-on');
   }
 
   function updateLights(instant = false) {
-    const spots = hint ? [hint, hint] : lastMove ? [lastMove[0], lastMove[1]] : [];
-    const spot = hint ? SPOT.hint : SPOT.lastMove;
-    placeLight(0, spots[0] ?? null, spot, instant);
-    placeLight(1, spots[1] ?? null, spot, instant);
+    const centre = (sq: string) => {
+      const { x, y } = squareXY(sq, orientation);
+      return { x: x + 0.5, y: y + 0.5 };
+    };
+    const off = (...ns: SVGElement[]) => ns.forEach((n) => setLight(n, null, instant));
+    if (hint) {
+      const p = centre(hint);
+      setLight(glows[0], translate(p.x, p.y, SPOT.hint.glow), instant);
+      setLight(holes[0], translate(p.x, p.y, SPOT.hint.pool), instant);
+      off(glows[1], holes[1], ...tints);
+    } else if (lastMove) {
+      const a = centre(lastMove[0]);
+      const b = centre(lastMove[1]);
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const { pool, stretch, bias, lean } = SPOT.lastMove;
+      // An ellipse is symmetric: keep the angle in (-90°, 90°] so it never spins round.
+      let angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+      if (angle > 90) angle -= 180;
+      if (angle <= -90) angle += 180;
+      const along = pool + stretch * Math.hypot(dx, dy);
+      let cx = a.x + dx * bias;
+      let cy = a.y + dy * bias;
+      const adx = Math.abs(dx);
+      const ady = Math.abs(dy);
+      if ((adx === 1 && ady === 2) || (adx === 2 && ady === 1)) {
+        const corner = ady > adx ? { x: a.x, y: b.y } : { x: b.x, y: a.y };
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        cx = mid.x + (corner.x - mid.x) * lean;
+        cy = mid.y + (corner.y - mid.y) * lean;
+        // ...and stands along the knight's long leg, like the comp's upright pool.
+        angle = ady > adx ? 90 : 0;
+      }
+      setLight(holes[0], `translate(${cx}px, ${cy}px) rotate(${angle.toFixed(2)}deg) scale(${along.toFixed(3)}, ${pool})`, instant);
+      lastMove.forEach((sq, i) => {
+        const { x, y } = squareXY(sq, orientation);
+        setLight(tints[i], translate(x, y), instant);
+      });
+      off(holes[1], ...glows);
+    } else {
+      off(...holes, ...glows, ...tints);
+    }
     root.classList.toggle('tb-board--lights-out', !!hint);
     root.classList.toggle('tb-board--spot', !hint && !!lastMove);
     if (hint) {
@@ -520,13 +554,9 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     const dx = Math.abs(q.x - p.x);
     const dy = Math.abs(q.y - p.y);
     const knight = (dx === 1 && dy === 2) || (dx === 2 && dy === 1);
-    // The curve leaves along the long leg and bends towards the short one; the
-    // control point sits a quarter of the way from the L's corner to the straight
-    // line, so the bend reads as a gentle arc rather than a hook.
-    const corner = dy > dx ? { x: A.x, y: B.y } : { x: B.x, y: A.y };
-    const C = knight
-      ? { x: corner.x + ((A.x + B.x) / 2 - corner.x) * 0.25, y: corner.y + ((A.y + B.y) / 2 - corner.y) * 0.25 }
-      : null;
+    // The curve leaves along the long leg and bends into the short one (control
+    // point at the corner of the L, as in the comp).
+    const C = knight ? (dy > dx ? { x: A.x, y: B.y } : { x: B.x, y: A.y }) : null;
     const unit = (from: { x: number; y: number }, to: { x: number; y: number }) => {
       const l = Math.hypot(to.x - from.x, to.y - from.y);
       return { x: (to.x - from.x) / l, y: (to.y - from.y) / l };
@@ -534,9 +564,8 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     const u = unit(C ?? A, B);
     const tip = { x: B.x - u.x * ARROW.tipInset, y: B.y - u.y * ARROW.tipInset };
     const base = { x: tip.x - u.x * ARROW.headLen, y: tip.y - u.y * ARROW.headLen };
-    // The shaft runs a little under the head so the round cap never shows past it.
-    const shaftEnd = { x: tip.x - u.x * ARROW.headLen * 0.7, y: tip.y - u.y * ARROW.headLen * 0.7 };
-    // Start a little off the centre so the moving piece stays visible.
+    // The shaft ends inside the head (the comp's marker is centred on the path end).
+    const shaftEnd = { x: tip.x - u.x * ARROW.headLen * 0.5, y: tip.y - u.y * ARROW.headLen * 0.5 };
     const s0 = unit(A, C ?? B);
     const start = { x: A.x + s0.x * ARROW.startInset, y: A.y + s0.y * ARROW.startInset };
     const f = (n: number) => n.toFixed(3);
@@ -563,7 +592,6 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     const head = [
       tip,
       { x: base.x - u.y * ARROW.headHalf, y: base.y + u.x * ARROW.headHalf },
-      { x: base.x + u.x * 0.06, y: base.y + u.y * 0.06 },
       { x: base.x + u.y * ARROW.headHalf, y: base.y - u.x * ARROW.headHalf },
     ]
       .map((n, i) => `${i ? 'L' : 'M'}${f(n.x)} ${f(n.y)}`)

@@ -3,7 +3,7 @@
 
 .shell {
   --tabbar-height: 64px;
-  --rail-width: 288px;
+  --rail-width: 290px;
   /* The side columns (rail, Explore's line panel): smoked glass, a touch lighter at the top. */
   --column-surface: linear-gradient(
     to bottom,
@@ -21,9 +21,22 @@
     radial-gradient(120% 60% at 50% 0%, var(--color-stage-1), transparent 70%),
     var(--color-stage-0);
   min-height: 100dvh;
-  /* The board's stage light may spill past the edges; never into a sideways scroll. */
-  overflow-x: clip;
+  /* The board's stage light spills past the board; never into a scroll. (clip, unlike
+     hidden, keeps the stage from becoming a scroll container, so sticky still works.) */
+  overflow: clip;
 }
+
+/* Phone Explore (Figma 9:1365): the header sits at the top and the board runs 12 px
+   from the screen edges. */
+@media (max-width: 1023.98px) {
+  .shell[data-route='explore'] .stage {
+    padding-top: 0;
+    padding-inline: var(--space-3);
+  }
+}
+
+/* The mode tabs paint above the board's stage light. */
+.stage__tabs { position: relative; z-index: 1; }
 
 .stage__tabs { display: none; }
 
@@ -52,8 +65,20 @@
 
 .rail__brand {
   align-self: flex-start;
-  margin: 0 var(--space-3);
   min-height: 44px;
+  margin-block: calc(-1 * var(--space-2));
+}
+
+/* The comp's mark: an 18 px gold tile lit from one corner. */
+.rail__brand::before {
+  width: 18px;
+  height: 18px;
+  background: conic-gradient(
+    from 45deg,
+    var(--color-accent-gold-deep),
+    color-mix(in srgb, var(--color-accent-gold-deep) 60%, var(--color-stage-0)),
+    var(--color-accent-gold-deep)
+  );
 }
 
 .rail__list {
@@ -72,8 +97,24 @@
 
 .rail__due { flex: none; }
 
-/* In the rail the rows step back a little; the current one is lit. */
-.rail .orow { color: color-mix(in srgb, var(--color-text-primary) 80%, var(--color-text-muted)); }
+/* The comp's rail rows: 15 px names stepped back a little; the current one is lit. */
+.rail .ogroups { gap: var(--space-4); padding-top: var(--space-4); }
+.rail .ogroup__label { padding: 0 var(--space-2); margin-bottom: var(--space-3); }
+.rail .ogroup__list { gap: var(--space-1); }
+.rail .orow {
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
+  color: color-mix(in srgb, var(--color-text-primary), var(--color-text-muted) 50%);
+}
+.rail .orow__name {
+  font-family: var(--type-row-family);
+  font-size: var(--type-row-size);
+  line-height: var(--type-row-line);
+  font-weight: var(--type-row-weight);
+}
+.rail .orow__count { letter-spacing: 0; font-weight: var(--type-small-weight); }
+.rail .progress { background: color-mix(in srgb, var(--color-line-hairline) 85%, transparent); }
+.rail .progress__seg--new { background: transparent; }
 .rail .orow:hover,
 .rail .orow--current { color: var(--color-text-primary); }
 
@@ -83,14 +124,15 @@
   gap: var(--space-1);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-lg);
-  background: var(--color-stage-2);
-  box-shadow: inset 0 1px 0 var(--color-line-hairline);
+  /* The comp: white at 3% with a 6% hairline. */
+  background: color-mix(in srgb, var(--color-line-hairline) 40%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-line-hairline) 80%, transparent);
   color: var(--color-text-primary);
   text-decoration: none;
   transition: background-color var(--motion-micro-duration) var(--motion-micro-ease);
 }
 
-.duecard:hover { background: var(--color-stage-3); }
+.duecard:hover { background: var(--color-stage-2); }
 
 .duecard__count {
   font-family: var(--type-headline-family);
@@ -114,22 +156,21 @@
   gap: var(--space-1);
   padding: var(--space-1);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--color-stage-1), var(--color-stage-2) 50%);
-  box-shadow:
-    inset 0 0 0 1px var(--color-line-hairline),
-    0 8px 24px -12px var(--color-stage-0);
+  /* The comp: white at 4% with a 7% hairline. */
+  background: color-mix(in srgb, var(--color-line-hairline) 50%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-line-hairline) 88%, transparent);
 }
 
 .seg__tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
+  min-height: 32px;
   padding: var(--space-2) var(--space-5);
   border-radius: var(--radius-md);
   font-family: var(--type-small-family);
   font-size: var(--type-small-size);
-  line-height: var(--type-small-line);
+  line-height: var(--type-label-line);
   color: var(--color-text-muted);
   text-decoration: none;
   transition:
@@ -143,7 +184,6 @@
   background: var(--color-text-primary);
   color: var(--color-stage-0);
   font-weight: var(--type-title-weight);
-  box-shadow: 0 1px 2px var(--color-board-vignette);
 }
 
 /* ---------- tab bar (phone, Figma 4:125) ---------- */
@@ -254,9 +294,9 @@
     position: sticky;
     top: 0;
     height: 100dvh;
-    padding: var(--space-8) var(--space-5) var(--space-5);
+    padding: var(--space-8) var(--space-5);
     background: var(--column-surface);
-    box-shadow: inset -1px 0 0 var(--color-line-hairline);
+    box-shadow: inset -1px 0 0 color-mix(in srgb, var(--color-line-hairline) 75%, transparent);
   }
 
   .stage {
@@ -269,7 +309,7 @@
   .stage__tabs {
     display: flex;
     justify-content: center;
-    margin-bottom: var(--space-8);
+    margin-bottom: var(--space-6);
   }
 
   .shell--home .stage__tabs { display: none; }

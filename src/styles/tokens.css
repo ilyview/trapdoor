@@ -15,6 +15,7 @@
   --color-accent-gold-deep: #d9b46a;
   --color-accent-on-gold: #0b0a0a;
   --color-trap-text: #ff7a6e;
+  --color-trap-text-soft: #f0b4ae;
   --color-trap-fill: #d8443a;
   --color-trap-tint: rgba(216,68,58,0.1);
   --color-state-learning: #9cc4b2;
@@ -78,6 +79,12 @@
   --type-body-weight: 400;
   --type-body-tracking: 0;
   --type-body-transform: none;
+  --type-row-family: var(--font-sans);
+  --type-row-size: 15px;
+  --type-row-line: 22px;
+  --type-row-weight: 400;
+  --type-row-tracking: 0;
+  --type-row-transform: none;
   --type-body-strong-family: var(--font-sans);
   --type-body-strong-size: 16px;
   --type-body-strong-line: 24px;
