@@ -19,7 +19,7 @@ const PLAN_GAP = 0.18;
 let instanceCount = 0;
 
 export function pieceUrl(code: string): string {
-  return `${import.meta.env.BASE_URL}pieces/${code}.webp`;
+  return `${import.meta.env.BASE_URL}pieces/${code}.svg`;
 }
 
 function el<K extends keyof SVGElementTagNameMap>(

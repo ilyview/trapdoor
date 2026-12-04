@@ -88,7 +88,7 @@ describe('rendering', () => {
     expect(h.el.querySelectorAll('[role="gridcell"]')).toHaveLength(64);
     const images = h.el.querySelectorAll('.tb-pieces image');
     expect(images).toHaveLength(32);
-    expect(pieceOn(h, 'g1')?.querySelector('image')?.getAttribute('href')).toMatch(/pieces\/wN\.webp$/);
+    expect(pieceOn(h, 'g1')?.querySelector('image')?.getAttribute('href')).toMatch(/pieces\/wN\.svg$/);
   });
 
   it('names every square for assistive tech', async () => {
