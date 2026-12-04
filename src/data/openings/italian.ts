@@ -1,0 +1,117 @@
+import type { Arrow, Opening, Ply } from '../types';
+
+const m = (san: string, idea: string, arrows?: Arrow[]): Ply =>
+  arrows ? { san, idea, arrows } : { san, idea };
+
+export const italian: Opening = {
+  id: 'italian',
+  name: 'Italian Game',
+  eco: 'C54',
+  lichessName: 'Italian Game: Classical Variation, Giuoco Pianissimo',
+  side: 'white',
+  summary:
+    'A calm, classic plan: build a strong center, aim your bishop at f7, and attack when your pieces are ready.',
+  main: {
+    id: 'main',
+    name: 'Main line',
+    branchPly: 0,
+    moves: [
+      m('e4', 'Grab the center and open lines for your bishop and queen.'),
+      m('e5', 'Black copies you and fights for the center too.'),
+      m('Nf3', 'Develop a knight and attack the e5 pawn.'),
+      m('Nc6', 'Black defends the pawn and develops a knight.'),
+      m('Bc4', 'Aim your bishop at f7, the weakest square in the Black camp.'),
+      m('Bc5', 'Black mirrors you and aims a bishop at f2.'),
+      m('c3', 'Prepare d4 so you can take over the center.'),
+      m('Nf6', 'Black attacks your e4 pawn with a developed knight.'),
+      m('d3', 'Solidly protect e4 and keep your bishop on its diagonal.', [
+        { from: 'd3', to: 'e4', tone: 'move' },
+      ]),
+      m('d6', 'Black supports the e5 pawn and opens the bishop on c8.'),
+      m('O-O', 'Tuck your king away and connect your rooks.'),
+      m('O-O', 'Black also castles to safety.'),
+      m('Re1', 'Put a rook behind the e4 pawn to support it.'),
+      m('a6', 'Black makes room so the bishop can retreat if you attack it.'),
+      m('Bb3', 'Keep the bishop alive on the diagonal and away from pawn pushes.'),
+      m('Ba7', 'Black keeps the bishop safe from trades and still aiming at f2.'),
+      m('h3', 'Stop a pin on your knight from a bishop on g4.'),
+      m('h6', 'Black stops your pieces from using g5 and gives the king air.'),
+      m('Nbd2', 'Bring the last knight toward the action.'),
+      m('Re8', 'Black puts a rook on the open e-file to pressure e4.'),
+      m('Nf1', 'Reroute the knight toward g3 or e3 where it does more.'),
+      m('Be6', 'Black develops the last bishop and challenges your Bb3.'),
+    ],
+  },
+  sidelines: [
+    {
+      id: 'two-knights',
+      name: 'Two Knights: 3...Nf6',
+      branchPly: 5,
+      deviation: true,
+      moves: [
+        m('Nf6', 'Black skips the bishop move and attacks e4 right away.'),
+        m('Ng5', 'Threaten f7 with both bishop and knight.'),
+        m('d5', 'Black hits back in the center to block the bishop.'),
+        m('exd5', 'Take the pawn and keep the pressure on.'),
+        m('Na5', 'Black kicks your bishop instead of taking the pawn back.'),
+        m('Bb5+', 'Check the king and save your bishop at the same time.'),
+      ],
+    },
+    {
+      id: 'evans-style',
+      name: 'Queenside space: b4',
+      branchPly: 8,
+      moves: [
+        m('d3', 'Hold e4 and keep a flexible position.'),
+        m('d6', 'Black supports the e5 pawn.'),
+        m('b4', 'Chase the bishop away and gain space on the queenside.'),
+        m('Bb6', 'Black retreats and keeps the bishop on a good diagonal.'),
+        m('a4', 'Threaten a5 to trap or push back the bishop.'),
+        m('a6', 'Black gets ready to meet a5 with a safe retreat.'),
+      ],
+    },
+    {
+      id: 'early-a6',
+      name: 'Black plays 5...a6',
+      branchPly: 9,
+      moves: [
+        m('a6', 'Black saves a tempo by making the retreat square early.'),
+        m('O-O', 'Castle first and let Black show the plan.'),
+        m('d6', 'Black supports the center pawn.'),
+        m('Bb3', 'Move the bishop out of reach of any pawn push.'),
+        m('Ba7', 'Black keeps the bishop safe and active.'),
+        m('Nbd2', 'Develop the last knight and prepare Nf1.'),
+      ],
+    },
+  ],
+  traps: [
+    {
+      id: 'legal',
+      name: 'Légal trap',
+      side: 'for',
+      punchlinePly: 12,
+      caption: 'Sacrifice the queen, then mate with just three pieces.',
+      moves: [
+        m('e4', 'Take the center as usual.'),
+        m('e5', 'Black takes the center too.'),
+        m('Nf3', 'Develop and attack the pawn on e5.'),
+        m('d6', 'Black defends the pawn in a slower way.'),
+        m('Bc4', 'Aim at f7 once more.'),
+        m('Bg4', 'Black pins your knight to the queen without a care.'),
+        m('Nc3', 'Develop and stay calm about the pin.'),
+        m('g6', 'Black makes room for the bishop and misses the danger.'),
+        m('Nxe5', 'Take the pawn and let Black grab your queen.'),
+        m('Bxd1', 'Black wins the queen and walks right into the trap.'),
+        m('Bxf7+', 'Check the king and drag it forward.'),
+        m('Ke7', 'The king has to step forward.'),
+        m('Nd5#', 'Checkmate with a bishop and two knights.'),
+      ],
+    },
+  ],
+  plans: [
+    'Play c3 and d3, then castle and keep a safe, solid center.',
+    'Use the bishop on b3 to keep pressure on f7 and the center.',
+    'Bring the knight to g3 through f1 and aim at the kingside.',
+    'Push d4 when you are ready to open the position for your pieces.',
+  ],
+};
