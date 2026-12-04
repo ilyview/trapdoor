@@ -471,6 +471,10 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     }
   }
 
+  function clearFlashes() {
+    for (const f of ringLayer.querySelectorAll('.tb-flash')) f.remove();
+  }
+
   function flash(sq: string, tone: 'error' | 'ok') {
     const { x, y } = squareXY(sq, orientation);
     const g = el('g', { 'data-square': sq }, `tb-flash tb-flash--${tone}`);
@@ -785,10 +789,11 @@ export function createSvgBoard(host: HTMLElement): BoardView {
 
   return {
     setPosition(fen, opts = {}) {
-      const next = new Chess(fen);
       if (destroyed) return Promise.resolve();
+      const next = new Chess(fen);
       if (drag) cancelDrag();
       closePromo(true);
+      clearFlashes();
       chess = next;
       pending = false;
       selected = null;
@@ -839,12 +844,17 @@ export function createSvgBoard(host: HTMLElement): BoardView {
       renderArrows();
       renderCursor();
       updateLights(true);
-      for (const f of ringLayer.querySelectorAll('.tb-flash')) f.remove();
+      clearFlashes();
     },
 
     setInteractive(on) {
       interactive = on;
       root.classList.toggle('tb-board--interactive', on);
+      if (on && pending && chess) {
+        // Escape hatch: drop the optimistic move and show the last setPosition FEN again.
+        pending = false;
+        renderPiecesInstant(placement(chess));
+      }
       if (!on) {
         if (drag) cancelDrag();
         closePromo();

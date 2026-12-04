@@ -152,6 +152,22 @@ describe('rendering', () => {
     expect(h.el.querySelector('.tb-flash--error')).toBeNull();
   });
 
+  it('setPosition clears in-flight flashes', async () => {
+    const h = await mount();
+    h.board.setHighlight('e4', 'error');
+    h.board.setHighlight('d4', 'ok');
+    expect(h.el.querySelectorAll('.tb-flash')).toHaveLength(2);
+    await h.board.setPosition(START);
+    expect(h.el.querySelectorAll('.tb-flash')).toHaveLength(0);
+  });
+
+  it('setPosition after destroy is a harmless no-op, even with a bad FEN', async () => {
+    const h = await mount();
+    h.board.destroy();
+    mounted = [];
+    await expect(h.board.setPosition('not a fen')).resolves.toBeUndefined();
+  });
+
   it('destroy removes the DOM', async () => {
     const h = await mount();
     h.board.destroy();
@@ -178,6 +194,32 @@ describe('tap input', () => {
     await h.board.setPosition(START);
     expect(pieceOn(h, 'e2')).not.toBeNull();
     expect(pieceOn(h, 'e4')).toBeNull();
+  });
+
+  it('ignores input after emitting until the caller answers', async () => {
+    const h = await mount();
+    tap(h, 'e2');
+    tap(h, 'e4');
+    tap(h, 'g1');
+    tap(h, 'f3');
+    expect(h.moves).toEqual([{ from: 'e2', to: 'e4' }]);
+  });
+
+  it('setInteractive(true) clears pending and snaps back to the last setPosition FEN without emitting', async () => {
+    const h = await mount();
+    tap(h, 'e2');
+    tap(h, 'e4');
+    expect(pieceOn(h, 'e4')).not.toBeNull();
+    h.board.setInteractive(true);
+    expect(pieceOn(h, 'e2')).not.toBeNull();
+    expect(pieceOn(h, 'e4')).toBeNull();
+    expect(h.moves).toHaveLength(1);
+    tap(h, 'g1');
+    tap(h, 'f3');
+    expect(h.moves).toEqual([
+      { from: 'e2', to: 'e4' },
+      { from: 'g1', to: 'f3' },
+    ]);
   });
 
   it('an illegal target emits nothing', async () => {

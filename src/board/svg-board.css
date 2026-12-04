@@ -165,6 +165,14 @@
 @media (prefers-reduced-motion: no-preference) {
   .tb-flash--ok rect { animation-name: tb-pulse; }
 }
+@media (prefers-reduced-motion: reduce) {
+  /* No motion: the spotlight, dim and flashes show their state instantly. */
+  .tb-light,
+  .tb-dim,
+  .tb-ring { transition: none; }
+  .tb-flash--error rect,
+  .tb-flash--ok rect { animation: none; }
+}
 @keyframes tb-flash {
   0% { opacity: 0; }
   20% { opacity: 1; }
