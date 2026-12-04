@@ -7,3 +7,5 @@ dist/
 .impeccable/questions/
 .impeccable/config.local.json
 meshy_output/
+test-results/
+playwright-report/
