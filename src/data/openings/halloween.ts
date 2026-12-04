@@ -1,0 +1,130 @@
+import type { Arrow, Opening, Ply } from '../types';
+
+const m = (san: string, idea: string, arrows?: Arrow[]): Ply =>
+  arrows ? { san, idea, arrows } : { san, idea };
+
+export const halloween: Opening = {
+  id: 'halloween',
+  name: 'Halloween Gambit',
+  eco: 'C47',
+  lichessName: 'Four Knights Game: Halloween Gambit, Plasma Variation',
+  side: 'white',
+  summary:
+    'A wild knight sacrifice on move four: chase Black pieces around with your pawns and set traps before they can untangle.',
+  honesty:
+    'This gambit is objectively unsound: a careful defender who knows the right replies keeps the extra knight and is simply better. Play it for surprise and quick traps, not because it is correct.',
+  main: {
+    id: 'main',
+    name: 'Main line',
+    branchPly: 0,
+    moves: [
+      m('e4', 'Take the center and open lines for your pieces.'),
+      m('e5', 'Black takes the center too.'),
+      m('Nf3', 'Develop a knight and attack e5.'),
+      m('Nc6', 'Black defends the pawn.'),
+      m('Nc3', 'Develop the second knight, as if this were a quiet game.'),
+      m('Nf6', 'Black copies you and expects a calm game.'),
+      m('Nxe5', 'Give a whole knight for a pawn so your pawns can chase Black pieces around.', [
+        { from: 'f3', to: 'e5', tone: 'move' },
+      ]),
+      m('Nxe5', 'Black takes the free knight.'),
+      m('d4', 'Kick the knight with a pawn and take the center.'),
+      m('Nc6', 'The knight retreats to its starting square.'),
+      m('d5', 'Kick the knight again and keep gaining time.'),
+      m('Ne5', 'The knight runs back to the center.'),
+      m('f4', 'Kick it a third time with yet another pawn.'),
+      m('Ng6', 'The knight hides on g6.'),
+      m('e5', 'Now hit the other knight, so both Black knights get pushed around.'),
+      m('Ng8', 'The knight goes all the way home, and Black has nothing developed.'),
+      m('d6', 'Push into the Black camp to cramp the position and open lines.', [
+        { from: 'd5', to: 'd6', tone: 'move' },
+      ]),
+      m('cxd6', 'Black takes the annoying pawn.'),
+      m('exd6', 'Take back and keep a pawn wedged deep on d6.'),
+      m('Qf6', 'Black brings the queen out and joins the attack on your f4 pawn.'),
+      m('Nb5', 'Jump to b5 and threaten Nc7, a check that would also win the rook.', [
+        { from: 'b5', to: 'c7', tone: 'threat' },
+      ]),
+      m('Rb8', 'Black moves the rook away from the danger square.'),
+      m('Be3', 'Develop the bishop to protect f4 and aim at the a7 pawn.'),
+      m('b6', 'Black blocks your bishop and prepares to bring out the light bishop.'),
+    ],
+  },
+  sidelines: [
+    {
+      id: 'best-defence',
+      name: 'Best defence: 5...Ng6 (Black is better)',
+      branchPly: 9,
+      deviation: true,
+      moves: [
+        m('Ng6', 'The strongest reply: the knight hides on g6, where your pawns cannot kick it quickly.'),
+        m('e5', 'Kick the other knight back home.'),
+        m('Ng8', 'The knight retreats, but Black keeps the extra piece.'),
+        m('Bc4', 'Develop and aim at f7, hoping for quick threats.'),
+        m('d5', 'The recommended answer: Black gives back a pawn to open lines and develop fast.'),
+        m('Bxd5', 'Take the pawn and keep your bishop pointed at f7.'),
+        m('N8e7', 'Black develops and attacks your bishop at the same time.'),
+        m('Bg5', 'Develop with pressure on the e7 knight.'),
+        m('c6', 'Black kicks your bishop away from the center.'),
+        m('Bb3', 'Retreat and stay honest with yourself: Black is better here with the extra piece.'),
+      ],
+    },
+    {
+      id: 'bb4-counter',
+      name: 'Counterattack: 6...Bb4',
+      branchPly: 11,
+      moves: [
+        m('Bb4', 'Black leaves the knight and hits your c3 knight, which guards e4.'),
+        m('dxc6', 'Take the knight, so you have won your piece back.'),
+        m('Nxe4', 'Black grabs e4, and your c3 knight cannot take back because your king would be in check.'),
+        m('Qd4', 'Bring the queen out to attack both the e4 knight and the b4 bishop.', [
+          { from: 'd4', to: 'e4', tone: 'threat' },
+          { from: 'd4', to: 'b4', tone: 'threat' },
+        ]),
+        m('Qe7', 'Black guards everything with the queen and lines up on your king.'),
+        m('Be3', 'Develop and block the line between the Black queen and your king.'),
+        m('O-O', 'Black castles to safety.'),
+        m('Bd3', 'Develop and challenge the strong knight on e4.'),
+        m('Nxc3', 'Black trades its knight for yours.'),
+        m('bxc3', 'Take back with the pawn, and the game is about level.'),
+      ],
+    },
+  ],
+  traps: [
+    {
+      id: 'f7-mate',
+      name: 'Mate on f7',
+      side: 'for',
+      punchlinePly: 16,
+      caption: 'Even after the best defence, Qf3 and Bc4 mate on f7 if Black just develops.',
+      moves: [
+        m('e4', 'Take the center.'),
+        m('e5', 'Black does the same.'),
+        m('Nf3', 'Develop and hit e5.'),
+        m('Nc6', 'Black defends e5.'),
+        m('Nc3', 'Develop the other knight.'),
+        m('Nf6', 'Black copies you.'),
+        m('Nxe5', 'Throw in the knight to start the Halloween attack.'),
+        m('Nxe5', 'Black takes it.'),
+        m('d4', 'Kick the knight.'),
+        m('Ng6', 'Black plays the best retreat.'),
+        m('e5', 'Kick the other knight.'),
+        m('Ng8', 'It goes back home.'),
+        m('Bc4', 'Aim your bishop at f7.'),
+        m('Bb4', 'Black develops the bishop and attacks your c3 knight.'),
+        m('Qf3', 'Line up the queen with the bishop so both hit f7.', [
+          { from: 'f3', to: 'f7', tone: 'threat' },
+          { from: 'c4', to: 'f7', tone: 'threat' },
+        ]),
+        m('N8e7', 'Black develops naturally but does nothing about f7.'),
+        m('Qxf7#', 'Checkmate, because the king cannot take a defended queen and its own pieces block every escape.'),
+      ],
+    },
+  ],
+  plans: [
+    'Use your pawns to kick the extra Black knight around and win lots of time.',
+    'Push d5, f4 and e5 to grab space and keep Black pieces stuck at home.',
+    'Aim your bishop and queen at f7 for quick mating chances.',
+    'Look for knight jumps to b5 and c7 that hit the king and rook together.',
+  ],
+};

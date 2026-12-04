@@ -1,0 +1,143 @@
+import type { Arrow, Opening, Ply } from '../types';
+
+const m = (san: string, idea: string, arrows?: Arrow[]): Ply =>
+  arrows ? { san, idea, arrows } : { san, idea };
+
+export const acceleratedLondon: Opening = {
+  id: 'accelerated-london',
+  name: 'Accelerated London',
+  eco: 'D00',
+  lichessName: "Queen's Pawn Game: Accelerated London System",
+  side: 'white',
+  summary:
+    'A sturdy setup you can play every game: get the bishop out fast, build a rock-solid pawn chain, then attack the king with Ne5, f4 and the queen.',
+  main: {
+    id: 'main',
+    name: 'Main line',
+    branchPly: 0,
+    moves: [
+      m('d4', 'Take the center with your queen pawn and open a path for your dark bishop.'),
+      m('d5', 'Black claims the center too and blocks your pawn.'),
+      m('Bf4', 'Bring the bishop out now, before your pawn on e3 locks it in.', [
+        { from: 'c1', to: 'f4', tone: 'move' },
+      ]),
+      m('Nf6', 'Black develops a knight and watches the e4 square.'),
+      m('e3', 'Support the d4 pawn and open a path for your other bishop.'),
+      m('c5', 'Black hits your d4 pawn from the side to fight for the center.'),
+      m('c3', 'Back up d4 with another pawn so your center stays rock solid.'),
+      m('Nc6', 'Black adds a second attacker on d4.'),
+      m('Nd2', 'Develop the knight to d2 so it can guard e4 and never block your c3 pawn.'),
+      m('e6', 'Black opens a path for the dark bishop.'),
+      m('Ngf3', 'Bring out the other knight and add one more guard to d4.'),
+      m('Bd6', 'Black offers a bishop trade to get rid of your best bishop.'),
+      m('Bg3', 'Step back and keep your bishop, because taking on d6 would only help Black develop.'),
+      m('O-O', 'Black castles and tucks the king away.'),
+      m('Bd3', 'Aim your light bishop at the h7 pawn right next to the Black king.', [
+        { from: 'd3', to: 'h7', tone: 'plan' },
+      ]),
+      m('b6', 'Black prepares to bring the light bishop out to b7.'),
+      m('Ne5', 'Jump into the e5 square, a strong post that Black pawns cannot easily attack.', [
+        { from: 'f3', to: 'e5', tone: 'move' },
+      ]),
+      m('Bb7', 'Black develops the last minor piece toward the center.'),
+      m('f4', 'Back up the knight with a pawn and get ready to attack the king.'),
+      m('Ne7', 'Black reroutes the knight toward f5 to bother your bishop.'),
+      m('Qf3', 'Bring the queen toward the kingside, ready to swing to h3 for an attack.', [
+        { from: 'f3', to: 'h3', tone: 'plan' },
+      ]),
+      m('Nf5', 'Black puts the knight on f5, where it eyes your bishop on g3.'),
+      m('O-O', 'Castle to safety, and if Black takes on g3 just take back with the h-pawn.'),
+    ],
+  },
+  sidelines: [
+    {
+      id: 'early-c5',
+      name: 'Early strike: 2...c5',
+      branchPly: 3,
+      deviation: true,
+      moves: [
+        m('c5', 'Black hits the center at once instead of developing a knight.'),
+        m('e3', 'Calmly support d4 and open the bishop on f1.'),
+        m('Nc6', 'Black adds more pressure on d4.'),
+        m('Nc3', 'Develop and eye the b5 square, where a knight would attack c7.'),
+        m('cxd4', 'Black trades pawns in the center.'),
+        m('exd4', 'Take back with the e-pawn so your pawn stays on d4 and your pieces get open lines.'),
+        m('Bf5', 'Black wants to trade off your good light bishop.'),
+        m('Bd3', 'Offer the trade yourself so you can take back with the queen.'),
+        m('Bxd3', 'Black trades bishops.'),
+        m('Qxd3', 'Your queen lands on a nice central square.'),
+        m('e6', 'Black opens a path for the dark bishop.'),
+        m('Nf3', 'Develop the last knight and get ready to castle.'),
+      ],
+    },
+    {
+      id: 'early-qb6',
+      name: 'Black hits b2: 4...Qb6',
+      branchPly: 7,
+      moves: [
+        m('Qb6', 'Black attacks your b2 pawn, which nothing defends now that your bishop left.'),
+        m('Qb3', 'Guard b2 by offering a queen trade, which would open the a-pawn column for your rook.'),
+        m('Nc6', 'Black keeps the queens on and develops.'),
+        m('Nd2', 'Develop the knight and keep your normal setup.'),
+        m('e6', 'Black opens a path for the dark bishop.'),
+        m('Ngf3', 'Bring out the last knight to guard d4 and e5.'),
+        m('Be7', 'Black develops the bishop to a quiet square.'),
+        m('Be2', 'Develop the bishop and get ready to castle.'),
+      ],
+    },
+    {
+      id: 'trade-on-g3',
+      name: 'Black trades on g3',
+      branchPly: 13,
+      moves: [
+        m('Bxg3', 'Black trades bishops right away instead of castling.'),
+        m('hxg3', 'Take back toward the center, which opens the h-pawn column for your rook on h1.'),
+        m('Qc7', 'Black eyes your g3 pawn and the e5 square.'),
+        m('Bd3', 'Develop the bishop so you can castle, and point it at h7.'),
+        m('e5', 'Black strikes in the center to free the position.'),
+        m('dxe5', 'Take the pawn so Black has to spend a move winning it back.'),
+        m('Nxe5', 'Black takes back with the knight.'),
+        m('Nxe5', 'Trade knights to keep things simple.'),
+        m('Qxe5', 'Black takes back with the queen, and the game is level and open.'),
+      ],
+    },
+  ],
+  traps: [
+    {
+      id: 'poisoned-b2',
+      name: 'Poisoned b2 pawn',
+      side: 'for',
+      punchlinePly: 12,
+      caption: 'Black grabs b2, then your knight hits king and rook together on c7.',
+      moves: [
+        m('d4', 'Start with your queen pawn as usual.'),
+        m('d5', 'Black answers in the center.'),
+        m('Bf4', 'Get your bishop out early.'),
+        m('c5', 'Black strikes at your center right away.'),
+        m('e3', 'Support d4 and open the bishop on f1.'),
+        m('Qb6', 'Black attacks the b2 pawn your bishop left behind.'),
+        m('Nc3', 'Leave b2 hanging on purpose and develop.'),
+        m('Qxb2', 'Black grabs the pawn, and the queen is now deep inside your camp.'),
+        m('Nb5', 'Jump to b5 and threaten a check on c7 that would also hit the rook.', [
+          { from: 'b5', to: 'c7', tone: 'threat' },
+        ]),
+        m('Nc6', 'Black develops and misses the danger on c7.'),
+        m('Rb1', 'Chase the queen with your rook so it has almost nowhere safe to go.'),
+        m('Qxa2', 'The queen runs to a2, and c7 is still unguarded.'),
+        m('Nc7+', 'Check the king and attack the rook on a8 at the same time.', [
+          { from: 'c7', to: 'e8', tone: 'threat' },
+          { from: 'c7', to: 'a8', tone: 'threat' },
+        ]),
+        m('Kd8', 'The king has to step out of check.'),
+        m('Nxa8', 'Take the rook and you are far ahead in material.'),
+      ],
+    },
+  ],
+  plans: [
+    'Play the same setup almost every game: d4, Bf4, e3, c3, Nd2, Ngf3 and Bd3.',
+    'If Black offers a trade on d6, step back to g3 and keep your bishop.',
+    'Put a knight on e5 and back it up with f4 to build an attacking base.',
+    'Swing the queen to f3 and then h3 to aim at the Black king.',
+    'If Black grabs b2 early, look for a knight jump to b5 that threatens c7.',
+  ],
+};
