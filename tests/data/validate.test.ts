@@ -40,6 +40,11 @@ describe('opening data', () => {
       expect(o.sidelines.length).toBeGreaterThanOrEqual(2);
       expect(o.sidelines.length).toBeLessThanOrEqual(3);
       expect(o.sidelines.filter((s) => s.deviation === true).length).toBe(1);
+      for (const s of o.sidelines) {
+        const [lo, hi] = s.deviation ? [10, 12] : [4, 12];
+        expect(s.moves.length, `${s.id} plies`).toBeGreaterThanOrEqual(lo);
+        expect(s.moves.length, `${s.id} plies`).toBeLessThanOrEqual(hi);
+      }
     });
 
     it('line and trap ids are unique within the opening', () => {
@@ -83,6 +88,16 @@ describe('opening data', () => {
       );
       expect(hit, `${o.lichessName} (${o.eco})`).toBe(true);
     });
+  });
+
+  // Task 6 must switch this to exact equality with EXPECTED_IDS once all 11 openings exist.
+  const EXPECTED_IDS = [
+    'accelerated-london', 'italian', 'evans', 'ruy-lopez', 'halloween', 'bertin',
+    'latvian', 'caro-kann', 'najdorf', 'albin', 'kings-indian',
+  ];
+
+  it('every opening id is an expected id (catches misspellings)', () => {
+    for (const o of ALL_OPENINGS) expect(EXPECTED_IDS, o.id).toContain(o.id);
   });
 
   it('flags honesty and advanced openings', () => {
