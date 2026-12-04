@@ -422,7 +422,8 @@
   .explore > * > * { order: 0; }
 
   .explore__stage {
-    --explore-board: min(100%, 600px, calc(100dvh - 330px));
+    /* Fits the viewport height, but never below 300 px: short windows scroll instead. */
+    --explore-board: min(100%, max(300px, min(600px, calc(100dvh - 330px))));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -473,7 +474,15 @@
     padding: var(--space-8) var(--space-8) var(--space-8) calc(var(--space-8) - var(--space-1));
     background: var(--column-surface);
     box-shadow: inset 1px 0 0 var(--color-line-hairline);
+    /* On a very short window the panel itself scrolls rather than crushing the list. */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
+
+  .explore__head,
+  .explore__honesty,
+  .explore__nav { flex: none; }
 
   .explore__head { gap: var(--space-3); }
 
@@ -488,7 +497,7 @@
 
   .explore__moves {
     flex: 1 1 auto;
-    min-height: 0;
+    min-height: 120px;
     display: flex;
     flex-direction: column;
   }

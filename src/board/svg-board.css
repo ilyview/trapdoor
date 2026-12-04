@@ -143,6 +143,9 @@
   transition: transform var(--motion-micro-duration) var(--motion-micro-ease);
 }
 .tb-board .tb-piece--dragging { transition: none; }
+/* In motion (sliding, fading, lifted) a piece skips its shadow filter. */
+.tb-piece--moving .tb-piece__img,
+.tb-piece--dragging .tb-piece__img { filter: none; }
 .tb-piece--dragging .tb-piece__img { transform: translateY(-14%) scale(1.14); }
 
 /* ---- selection, legal targets ---- */

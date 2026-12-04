@@ -128,8 +128,10 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   const holes = [0, 1].map(() => el('circle', { r: 1, fill: url('hole') }, 'tb-light'));
   mask.append(...holes);
 
-  // The pieces sit on the board: one soft contact shadow for the whole set.
-  const pieceShadow = el('filter', { id: id('piece-shadow'), x: -1, y: -1, width: 10, height: 10, filterUnits: 'userSpaceOnUse' });
+  // The pieces sit on the board: a soft drop shadow per piece. It is filtered per
+  // piece (not on the whole layer) so a move only re-filters what changed, and a
+  // piece in motion drops it altogether (.tb-piece--moving).
+  const pieceShadow = el('filter', { id: id('piece-shadow'), x: '-20%', y: '-20%', width: '140%', height: '150%' });
   pieceShadow.append(el('feDropShadow', { dx: 0, dy: 0.045, stdDeviation: 0.05 }, 'tb-piece-shadow'));
 
   const lift = el('filter', { id: id('lift'), x: '-30%', y: '-30%', width: '160%', height: '170%' });
@@ -156,7 +158,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   const glows = [0, 1].map(() => el('circle', { r: 1, fill: url('glow') }, 'tb-light'));
   glowLayer.append(...tints, ...glows);
   const underLayer = layer('tb-under');
-  const piecesLayer = layer('tb-pieces', { filter: url('piece-shadow') });
+  const piecesLayer = layer('tb-pieces');
   const dim = el('rect', { width: 8, height: 8, mask: url('mask'), 'clip-path': url('clip') }, 'tb-dim');
   svg.append(dim);
   const targetsLayer = layer('tb-targets');
@@ -266,7 +268,11 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   // ---------- pieces ----------
   function makePiece(sq: string, code: string): SVGGElement {
     const g = el('g', { 'data-square': sq, 'data-piece': code }, `tb-piece tb-piece--${code[0]}`);
-    const img = el('image', { href: pieceUrl(code), x: 0.05, y: 0.04, width: 0.9, height: 0.9 }, 'tb-piece__img');
+    const img = el(
+      'image',
+      { href: pieceUrl(code), x: 0.05, y: 0.04, width: 0.9, height: 0.9, filter: url('piece-shadow') },
+      'tb-piece__img',
+    );
     g.append(img);
     const { x, y } = squareXY(sq, orientation);
     g.style.transform = translate(x, y);
@@ -283,6 +289,15 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     }
     display = new Map(next);
     updateLabels();
+  }
+
+  /** Pieces in motion skip their shadow filter until they land (smooth on phones). */
+  function markMoving(gs: SVGGElement[], ms: number) {
+    if (!gs.length) return;
+    for (const g of gs) g.classList.add('tb-piece--moving');
+    later(() => {
+      for (const g of gs) g.classList.remove('tb-piece--moving');
+    }, ms + 20);
   }
 
   function animateFor(ms: number) {
@@ -319,6 +334,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
       return Math.hypot(p.x - q.x, p.y - q.y);
     };
     const fadeIns: SVGGElement[] = [];
+    const moving: SVGGElement[] = [];
     for (const [sq, code] of added) {
       let best = -1;
       removed.forEach(([from, c], i) => {
@@ -330,6 +346,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
         freed.delete(from);
         g.setAttribute('data-square', sq);
         piecesLayer.append(g); // moving piece paints above the one it lands on
+        moving.push(g);
         const { x, y } = squareXY(sq, orientation);
         g.style.transform = translate(x, y);
         pieceEls.set(sq, g);
@@ -344,8 +361,10 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     for (const g of freed.values()) {
       g.removeAttribute('data-square');
       g.classList.add('tb-piece--captured');
+      moving.push(g);
       later(() => g.remove(), ms);
     }
+    markMoving([...moving, ...fadeIns], ms);
     if (fadeIns.length) {
       reflow();
       for (const g of fadeIns) g.style.opacity = '';
@@ -636,7 +655,10 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     if (d.active && d.piece) {
       endLift(d.piece);
       const { x, y } = squareXY(d.from, orientation);
-      if (!prefersReducedMotion()) animateFor(pieceMs());
+      if (!prefersReducedMotion()) {
+        animateFor(pieceMs());
+        markMoving([d.piece], pieceMs());
+      }
       d.piece.style.transform = translate(x, y);
     }
     root.classList.remove('tb-board--dragging');
