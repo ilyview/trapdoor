@@ -55,10 +55,14 @@ export function review(c: Card, g: Grade, now: number): Card {
   };
 }
 
+const validIds = new Set(
+  ALL_OPENINGS.flatMap((o) => [o.main, ...o.sidelines].map((l) => cardId(o.id, l.id))),
+);
 const advancedIds = new Set(ALL_OPENINGS.filter((o) => o.advanced).map((o) => o.id));
 
 export function dueCards(cards: Card[], now: number, opts: { includeAdvanced: boolean }): Card[] {
   return cards
+    .filter((c) => validIds.has(c.id))
     .filter((c) => c.due <= now)
     .filter((c) => opts.includeAdvanced || !advancedIds.has(c.id.split('/')[0]))
     .sort((a, b) => a.due - b.due);

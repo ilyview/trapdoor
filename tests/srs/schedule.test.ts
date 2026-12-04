@@ -80,6 +80,11 @@ describe('dueCards', () => {
     expect(dueCards(cards, NOW, { includeAdvanced: false }).map((c) => c.id)).toEqual(['italian/main']);
     expect(dueCards(cards, NOW, { includeAdvanced: true })).toHaveLength(2);
   });
+
+  it('skips cards whose opening or line no longer exists', () => {
+    const cards = [mk('italian/main', NOW - 1), mk('gone/main', NOW - 1), mk('italian/gone-line', NOW - 1)];
+    expect(dueCards(cards, NOW, { includeAdvanced: true }).map((c) => c.id)).toEqual(['italian/main']);
+  });
 });
 
 describe('progress', () => {
