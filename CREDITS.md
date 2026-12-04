@@ -5,3 +5,9 @@
 - **Chess Set** (`public/models/pieces.glb`) — Poly Haven, https://polyhaven.com/a/chess_set, licence CC0.
   Six piece types in white and black taken from the set; board removed; textures resized to 512 px WebP;
   geometry quantised and meshopt-compressed. Embedded in this app only, not redistributed as a standalone asset.
+
+## 2D piece pictures
+
+- `public/pieces/*.webp` are our own renders of the same Poly Haven Chess Set (CC0), made in Blender with
+  `design/3d/render_sprites.py` (orthographic front view, knights in profile facing left, studio light with a rim
+  so black pieces read on dark squares), then resized to 256 px WebP. Preview: `design/pieces-2d-sheet.png`.
