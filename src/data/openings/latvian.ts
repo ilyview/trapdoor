@@ -21,9 +21,9 @@ export const latvian: Opening = {
       m('e4', 'White takes the center and opens lines for the bishop and queen.'),
       m('e5', 'Take your share of the center and free your bishop.'),
       m('Nf3', 'White develops a knight and attacks your e5 pawn.'),
-      m('f5', 'Ignore the attack and hit the e4 pawn at once: this is the Latvian Gambit.', [
+      { ...m('f5', 'Ignore the attack and hit the e4 pawn at once: this is the Latvian Gambit.', [
         { from: 'f5', to: 'e4', tone: 'threat' },
-      ]),
+      ]), glyph: '!?' },
       m('Nxe5', 'White grabs your e5 pawn, which is the most common reply.'),
       m('Qf6', 'Bring your queen out to attack the knight and back up your f-pawn.', [
         { from: 'f6', to: 'e5', tone: 'threat' },
@@ -120,7 +120,7 @@ export const latvian: Opening = {
         m('hxg6', 'Take the knight, and now your rook on h8 attacks the White queen.', [
           { from: 'h8', to: 'h5', tone: 'threat' },
         ]),
-        m('Qxh8', 'White greedily grabs your rook.'),
+        { ...m('Qxh8', 'White greedily grabs your rook.'), glyph: '??' },
         m('Qxh8', 'Your queen takes back from f6, and you have won the White queen.', [
           { from: 'f6', to: 'h8', tone: 'move' },
         ]),

@@ -6,10 +6,14 @@ export interface Arrow {
   tone?: 'move' | 'threat' | 'plan';
 }
 
+/** Annotation glyph shown after the move ("4. Nxe5!?"). Never part of the SAN. */
+export type Glyph = '!' | '!?' | '?!' | '?' | '!!' | '??';
+
 export interface Ply {
   san: string;
   idea: string;
   arrows?: Arrow[];
+  glyph?: Glyph;
 }
 
 /** branchPly = number of main-line plies played before `moves` starts (0 for the main line). */

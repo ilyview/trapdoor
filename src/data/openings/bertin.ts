@@ -28,9 +28,9 @@ export const bertin: Opening = {
         { from: 'c4', to: 'f7', tone: 'plan' },
       ]),
       m('Bh4+', 'Black checks your king.'),
-      m('g3', 'Block the check with a pawn and offer even more material.'),
+      { ...m('g3', 'Block the check with a pawn and offer even more material.'), glyph: '!?' },
       m('fxg3', 'Black takes another pawn.'),
-      m('O-O', 'Castle and let Black take on h2 with check, because your pieces reach the king first.'),
+      { ...m('O-O', 'Castle and let Black take on h2 with check, because your pieces reach the king first.'), glyph: '!?' },
       m('gxh2+', 'Black grabs a third pawn with check.'),
       m('Kh1', 'Step into the corner, where the Black pawn on h2 blocks checks coming down the h-pawn column.'),
       m('d5', 'The best reply: Black gives a pawn back to block your bishop and get developed.'),
@@ -105,9 +105,9 @@ export const bertin: Opening = {
         m('O-O', 'Castle and offer h2.'),
         m('gxh2+', 'Black takes with check.'),
         m('Kh1', 'Hide in the corner.'),
-        m('Nf6', 'Black develops, but now the queen no longer protects the bishop on h4.', [
+        { ...m('Nf6', 'Black develops, but now the queen no longer protects the bishop on h4.', [
           { from: 'd8', to: 'h4', tone: 'threat' },
-        ]),
+        ]), glyph: '??' },
         m('Nxh4', 'Take the bishop, which lost its only guard when the knight blocked the queen.', [
           { from: 'f3', to: 'h4', tone: 'move' },
         ]),
@@ -133,7 +133,7 @@ export const bertin: Opening = {
         m('O-O', 'Castle and offer h2.'),
         m('gxh2+', 'Black takes with check.'),
         m('Kh1', 'Hide in the corner.'),
-        m('Nc6', 'Black develops but leaves f7 guarded only by the king.'),
+        { ...m('Nc6', 'Black develops but leaves f7 guarded only by the king.'), glyph: '??' },
         m('Bxf7+', 'Crash the bishop into f7 to drag the king out.', [
           { from: 'c4', to: 'f7', tone: 'move' },
         ]),

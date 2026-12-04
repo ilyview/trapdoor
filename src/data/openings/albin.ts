@@ -19,7 +19,7 @@ export const albin: Opening = {
       m('d4', 'White takes the center with the queen pawn.'),
       m('d5', 'Take your share of the center.'),
       m('c4', "White offers a pawn to pull your d-pawn away: this is the Queen's Gambit."),
-      m('e5', 'Hit back with a pawn offer of your own: this is the Albin Countergambit.'),
+      { ...m('e5', 'Hit back with a pawn offer of your own: this is the Albin Countergambit.'), glyph: '!?' },
       m('dxe5', 'White takes the pawn, which is the most common reply.'),
       m('d4', 'Push past to grab space, and your pawn on d4 makes it hard for White to develop.'),
       m('Nf3', 'White develops and attacks your d4 pawn.'),
@@ -124,7 +124,7 @@ export const albin: Opening = {
           { from: 'e3', to: 'd2', tone: 'threat' },
           { from: 'e3', to: 'f2', tone: 'threat' },
         ]),
-        m('Bxb4', 'White grabs your bishop and walks into the trap.'),
+        { ...m('Bxb4', 'White grabs your bishop and walks into the trap.'), glyph: '??' },
         m('exf2+', 'Take on f2 with check, one step away from a new piece.'),
         m('Ke2', 'The king steps forward, because taking on f2 would let your queen capture the White queen.'),
         m('fxg1=N+', 'Promote to a knight with check: a new queen gives no check, so White would trade queens and take it.', [

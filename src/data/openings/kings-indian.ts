@@ -142,7 +142,7 @@ export const kingsIndian: Opening = {
         m('Nd7', 'Free your f-pawn.'),
         m('Be3', 'White develops the bishop.'),
         m('f5', 'Start the kingside attack.'),
-        m('Qd2', 'White develops the queen, but now it blocks the bishop from going back to d2 or c1.'),
+        { ...m('Qd2', 'White develops the queen, but now it blocks the bishop from going back to d2 or c1.'), glyph: '??' },
         m('f4', 'Push f4: the bishop on e3 is attacked and has no safe square left.', [
           { from: 'f4', to: 'e3', tone: 'threat' },
         ]),

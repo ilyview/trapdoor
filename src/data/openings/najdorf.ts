@@ -124,7 +124,7 @@ export const najdorf: Opening = {
         m('a6', 'Play the Najdorf move.'),
         m('Be3', 'White develops the bishop.'),
         m('e5', 'Attack the knight on d4 with your pawn.', [{ from: 'e5', to: 'd4', tone: 'threat' }]),
-        m('Qd2', 'White plays the usual queen move and ignores that the knight is attacked.'),
+        { ...m('Qd2', 'White plays the usual queen move and ignores that the knight is attacked.'), glyph: '??' },
         m('exd4', 'Take the knight with your pawn.', [{ from: 'e5', to: 'd4', tone: 'move' }]),
         m('Bxd4', 'White takes back a pawn, but is now down a whole piece.'),
         m('Nc6', 'Develop with an attack on the bishop and enjoy your extra piece.', [

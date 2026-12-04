@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { expandLine, fenAfter } from '../../src/data/expand';
-import { moveLabel, mount, trapMarks } from '../../src/screens/explore';
+import { lineLabel, moveLabel, mount, openingFamily, trapMarks } from '../../src/screens/explore';
 import { makeCtx } from '../helpers/ctx';
 
 let cleanup: (() => void)[] = [];
@@ -65,9 +65,32 @@ describe('explore stepping', () => {
     expect(cursor(el)).toBe(2);
     el.querySelector<HTMLButtonElement>('.explore__back')!.click();
     expect(cursor(el)).toBe(1);
+    key('End');
     el.querySelector<HTMLButtonElement>('.mv[data-n="7"]')!.click();
     expect(cursor(el)).toBe(7);
     expect(current(el)).toBe('c3');
+  });
+
+  it('lists only the moves played so far', () => {
+    const { el } = mountExplore('italian');
+    const shown = () => [...el.querySelectorAll<HTMLElement>('.mv')].filter((b) => !b.hidden).map((b) => b.textContent);
+    expect(shown()).toEqual([]);
+    expect(el.querySelector<HTMLElement>('.mlist__empty')!.hidden).toBe(false);
+    expect([...el.querySelectorAll<HTMLElement>('.mrow')].every((r) => r.hidden)).toBe(true);
+    for (let i = 0; i < 3; i++) key('ArrowRight');
+    expect(shown()).toEqual(['e4', 'e5', 'Nf3']);
+    expect(el.querySelector<HTMLElement>('.mlist__empty')!.hidden).toBe(true);
+    const rows = [...el.querySelectorAll<HTMLElement>('.mrow')];
+    expect(rows.filter((r) => !r.hidden)).toHaveLength(2);
+    key('ArrowLeft');
+    expect(shown()).toEqual(['e4', 'e5']);
+  });
+
+  it('writes the move glyph after the move and in the list', () => {
+    const { el } = mountExplore('halloween');
+    for (let i = 0; i < 7; i++) key('ArrowRight');
+    expect(el.querySelector('.explore__move')!.textContent).toBe('4. Nxe5!?');
+    expect(current(el)).toBe('Nxe5!?');
   });
 
   it('removes its key listener on unmount', () => {
@@ -90,6 +113,10 @@ describe('explore lines', () => {
     const lenBefore = history.length;
     const chip = [...el.querySelectorAll<HTMLButtonElement>('.linechip')].find((c) => c.textContent!.includes('Two Knights'))!;
     expect(chip.querySelector('.linechip__kicker')!.textContent).toBe('If they don’t play along');
+    // The chip only appears once the cursor reaches the ply it branches after.
+    expect(chip.closest<HTMLElement>('.mnote')!.hidden).toBe(true);
+    for (let i = 0; i < 5; i++) key('ArrowRight');
+    expect(chip.closest<HTMLElement>('.mnote')!.hidden).toBe(false);
     chip.click();
 
     const o = ctx.openings.find((x) => x.id === 'italian')!;
@@ -99,7 +126,7 @@ describe('explore lines', () => {
     expect(cursor(el)).toBe(side.branchPly + 1);
     expect(current(el)).toBe('Nf6');
     expect(fen(el)).toBe(fenAfter(expandLine(o, 'two-knights'), side.branchPly + 1));
-    expect(el.querySelector('.explore__line')!.textContent).toBe(side.name);
+    expect(el.querySelector('.explore__label')!.textContent).toBe(`C54 · ${side.name}`);
 
     const backChip = el.querySelector<HTMLButtonElement>('.linechip--main')!;
     expect(backChip.textContent).toContain('Back to main line');
@@ -129,22 +156,40 @@ describe('explore lines', () => {
     expect(mark.dataset.n).toBe('6');
     expect(el.querySelector('.mv[data-n="6"]')!.classList.contains('mv--trap')).toBe(true);
     expect(el.querySelectorAll('.mv--trap')).toHaveLength(1);
+    expect(mark.closest<HTMLElement>('.mnote')!.hidden).toBe(true);
 
     expect(el.querySelector('.trapnote')).toBeNull();
+    // Ahead of the trap the panel warns about it, with its move number and caption.
+    const aheadTitle = () => el.querySelector('.trapahead__title')?.textContent ?? null;
+    expect(aheadTitle()).toBe('Trap ahead on move 3.');
+    expect(el.querySelector('.trapahead__text')!.textContent).toContain(o.traps[0].caption);
     for (let i = 0; i < 6; i++) key('ArrowRight');
     expect(el.querySelector('.explore__move')!.textContent).toBe('3… d4');
     expect(el.querySelector('.trapnote__title')!.textContent).toBe('Trap: Lasker Trap');
+    expect(aheadTitle()).toBeNull();
+    expect(mark.closest<HTMLElement>('.mnote')!.hidden).toBe(false);
     key('ArrowRight');
     expect(el.querySelector('.trapnote')).toBeNull();
+    expect(aheadTitle()).toBeNull();
   });
 
   it('shows the honesty note for the Halloween Gambit only', () => {
     const { el } = mountExplore('halloween');
-    const note = el.querySelector('.explore__honesty')!;
+    const note = el.querySelector<HTMLElement>('.explore__honesty')!;
     expect(note.textContent).toContain('objectively unsound');
+    const tag = el.querySelector<HTMLElement>('.explore__tag')!;
+    // The full note opens the line; after that a quiet tag carries it.
+    expect(note.hidden).toBe(false);
+    expect(tag.hidden).toBe(true);
+    key('ArrowRight');
+    expect(note.hidden).toBe(true);
+    expect(tag.hidden).toBe(false);
+    expect(tag.textContent).toBe('Unsound gambit');
+    expect(tag.getAttribute('aria-description')).toContain('objectively unsound');
     cleanup.pop()!();
     const italian = mountExplore('italian');
     expect(italian.el.querySelector('.explore__honesty')).toBeNull();
+    expect(italian.el.querySelector('.explore__tag')).toBeNull();
   });
 
   it('shows a friendly not-found state for unknown openings and lines', () => {
@@ -157,7 +202,7 @@ describe('explore lines', () => {
 
   it('opens a sideline from the route', () => {
     const { el } = mountExplore('albin', 'takes-d5');
-    expect(el.querySelector('.explore__line')!.textContent).toBe('White takes on d5: 3.cxd5');
+    expect(el.querySelector('.explore__label')!.textContent).toBe("D09 · Queen's Gambit Declined · White takes on d5: 3.cxd5");
     expect(el.querySelector('.linechip--main')).not.toBeNull();
   });
 });
@@ -166,5 +211,28 @@ describe('moveLabel', () => {
   it('writes White and Black moves', () => {
     expect(moveLabel(6, 'Nxe5')).toBe('4. Nxe5');
     expect(moveLabel(9, 'd6')).toBe('5… d6');
+  });
+
+  it('appends a glyph', () => {
+    expect(moveLabel(6, 'Nxe5', '!?')).toBe('4. Nxe5!?');
+    expect(moveLabel(11, 'Bxb4', '??')).toBe('6… Bxb4??');
+  });
+});
+
+describe('line label', () => {
+  const base = { name: 'Halloween Gambit', lichessName: 'Four Knights Game: Halloween Gambit, Plasma Variation' };
+  it('takes the family from the Lichess name, without a trailing Game', () => {
+    expect(openingFamily(base)).toBe('Four Knights');
+  });
+  it('omits a family that only repeats the opening name', () => {
+    expect(openingFamily({ name: 'Ruy Lopez', lichessName: 'Ruy Lopez: Closed' })).toBeNull();
+    expect(openingFamily({ name: 'Italian Game', lichessName: 'Italian Game: Classical Variation' })).toBeNull();
+    expect(openingFamily({ name: 'Caro-Kann Defence', lichessName: 'Caro-Kann Defense: Classical Variation' })).toBeNull();
+  });
+  it('reads ECO · family · line', () => {
+    const { ctx } = mountExplore('halloween');
+    const o = ctx.openings.find((x) => x.id === 'halloween')!;
+    expect(lineLabel(o, o.main)).toBe('C47 · Four Knights · Main line');
+    expect(lineLabel(o, o.sidelines[0])).toBe(`C47 · Four Knights · ${o.sidelines[0].name}`);
   });
 });

@@ -107,7 +107,7 @@ export const italian: Opening = {
         m('Nc3', 'Develop and stay calm about the attack on your knight.'),
         m('g6', 'Black makes room for the bishop and misses the danger.'),
         m('Nxe5', 'Take the pawn and let Black grab your queen.'),
-        m('Bxd1', 'Black wins the queen and walks right into the trap.'),
+        { ...m('Bxd1', 'Black wins the queen and walks right into the trap.'), glyph: '??' },
         m('Bxf7+', 'Check the king and drag it forward.'),
         m('Ke7', 'The king has to step forward.'),
         m('Nd5#', 'Checkmate with a bishop and two knights.'),

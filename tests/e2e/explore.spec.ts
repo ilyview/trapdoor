@@ -25,6 +25,9 @@ test('no horizontal scroll', async ({ page }) => {
 
 test('a sideline chip switches the line', async ({ page }) => {
   const moves = () => page.locator('.mv').allTextContents();
+  // Chips appear only once the cursor reaches their branch point (no spoilers).
+  await expect(page.locator('.linechip', { hasText: 'Two Knights' })).toBeHidden();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
   const before = await moves();
   await page.locator('.linechip', { hasText: 'Two Knights' }).click();
   await expect(page).toHaveURL(/#\/explore\/italian\/two-knights$/);

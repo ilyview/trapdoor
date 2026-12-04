@@ -24,9 +24,9 @@ export const halloween: Opening = {
       m('Nc6', 'Black defends the pawn.'),
       m('Nc3', 'Develop the second knight, as if this were a quiet game.'),
       m('Nf6', 'Black copies you and expects a calm game.'),
-      m('Nxe5', 'Give a whole knight for a pawn so your pawns can chase Black pieces around.', [
+      { ...m('Nxe5', 'Give a whole knight for a pawn so your pawns can chase Black pieces around.', [
         { from: 'f3', to: 'e5', tone: 'move' },
-      ]),
+      ]), glyph: '!?' },
       m('Nxe5', 'Black takes the free knight.'),
       m('d4', 'Kick the knight with a pawn and take the center.'),
       m('Nc6', 'The knight retreats to its starting square.'),
@@ -116,7 +116,7 @@ export const halloween: Opening = {
           { from: 'f3', to: 'f7', tone: 'threat' },
           { from: 'c4', to: 'f7', tone: 'threat' },
         ]),
-        m('N8e7', 'Black develops naturally but does nothing about f7.'),
+        { ...m('N8e7', 'Black develops naturally but does nothing about f7.'), glyph: '??' },
         m('Qxf7#', 'Checkmate, because the king cannot take a defended queen and its own pieces block every escape.'),
       ],
     },

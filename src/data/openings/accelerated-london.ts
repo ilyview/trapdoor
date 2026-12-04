@@ -117,7 +117,7 @@ export const acceleratedLondon: Opening = {
         m('e3', 'Support d4 and open the bishop on f1.'),
         m('Qb6', 'Black attacks the b2 pawn your bishop left behind.'),
         m('Nc3', 'Leave b2 hanging on purpose and develop.'),
-        m('Qxb2', 'Black grabs the pawn, and the queen is now deep inside your camp.'),
+        { ...m('Qxb2', 'Black grabs the pawn, and the queen is now deep inside your camp.'), glyph: '??' },
         m('Nb5', 'Jump to b5 and threaten a check on c7 that would also hit the rook.', [
           { from: 'b5', to: 'c7', tone: 'threat' },
         ]),

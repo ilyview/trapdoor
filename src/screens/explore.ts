@@ -3,7 +3,7 @@ import type { AppContext, ScreenParams } from '../app/context';
 import { parseRoute } from '../app/router';
 import { createSvgBoard } from '../board/svg-board';
 import { expandLine } from '../data/expand';
-import type { Line, Opening, Ply, Trap } from '../data/types';
+import type { Glyph, Line, Opening, Ply, Trap } from '../data/types';
 import { h } from '../ui/dom';
 import '../ui/explore.css';
 import { findOpening, placeholder } from './placeholder';
@@ -13,10 +13,40 @@ export const SWIPE_PX = 40;
 /** A trap is marked once it shares at least this many plies with the line. */
 export const TRAP_MIN_PREFIX = 4;
 
-/** "4. Nxe5" for White's plies, "5… d6" for Black's. `i` is the 0-based ply index. */
-export function moveLabel(i: number, san: string): string {
+/** "4. Nxe5" for White's plies, "5… d6" for Black's (plus any glyph: "4. Nxe5!?"). `i` is the 0-based ply index. */
+export function moveLabel(i: number, san: string, glyph?: Glyph): string {
   const no = Math.floor(i / 2) + 1;
-  return i % 2 === 0 ? `${no}. ${san}` : `${no}… ${san}`;
+  const text = `${san}${glyph ?? ''}`;
+  return i % 2 === 0 ? `${no}. ${text}` : `${no}… ${text}`;
+}
+
+/** Move number of a 1-based ply count ("move 5" for the 9th ply). */
+export function moveNumber(plyCount: number): number {
+  return Math.floor((plyCount - 1) / 2) + 1;
+}
+
+const bare = (s: string) =>
+  s
+    .replace(/\s+(Game|Defen[cs]e)$/i, '')
+    .trim()
+    .toLowerCase();
+
+/**
+ * The opening family from its Lichess name: the text before ':' without a trailing
+ * " Game" ("Four Knights Game: Halloween Gambit" → "Four Knights"). Null when it
+ * only repeats the opening's own name.
+ */
+export function openingFamily(o: Pick<Opening, 'name' | 'lichessName'>): string | null {
+  const head = o.lichessName.split(':')[0].trim().replace(/\s+Game$/, '');
+  if (!head || bare(head) === bare(o.name)) return null;
+  return head;
+}
+
+/** "C47 · Four Knights · Main line" (shown uppercase): ECO, family, then the line. */
+export function lineLabel(o: Opening, line: Line): string {
+  const family = openingFamily(o);
+  const which = line.id === o.main.id ? 'Main line' : line.name;
+  return [o.eco, family, which].filter(Boolean).join(' · ');
 }
 
 export interface TrapMark {
@@ -98,9 +128,24 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
 
   // ---------- DOM ----------
   const label = h('p', { class: 't-label explore__label' });
-  const title = h('h1', { class: 'explore__title', tabindex: -1 }, o.name);
-  const lineName = h('p', { class: 'explore__line' });
-  const head = h('header', { class: 'explore__head' }, label, title, lineName);
+  // Unsound gambits: the full honest note opens the line; after that a quiet tag keeps it in view.
+  const tag = o.honesty
+    ? h('span', { class: 'explore__tag', title: o.honesty, 'aria-description': o.honesty }, 'Unsound gambit')
+    : null;
+  const meta = h('div', { class: 'explore__meta' }, label, tag);
+  // Phone (Figma 9:1365): the wordmark and an opening pill that leads back to the openings.
+  const brand = h('span', { class: 'wordmark explore__brand', 'aria-hidden': 'true' }, 'Trapdoor');
+  const title = h(
+    'h1',
+    { class: 'explore__title', tabindex: -1 },
+    h(
+      'a',
+      { class: 'explore__picker', href: '#/', title: 'Choose another opening' },
+      h('span', { class: 'explore__name' }, o.name),
+      h('span', { class: 'explore__chevron', 'aria-hidden': 'true' }),
+    ),
+  );
+  const head = h('header', { class: 'explore__head' }, brand, meta, title);
 
   const honesty = o.honesty
     ? h(
@@ -123,15 +168,19 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     h('h2', { class: 't-label explore__plans-title', id: 'explore-plans' }, 'Plans from here'),
     h('ul', { class: 'explore__plans-list' }, ...o.plans.map((p) => h('li', {}, p))),
   );
-  const teach = h('div', { class: 'explore__teach', 'aria-live': 'polite' }, move, idea, hint, trapSlot, plans);
+  const teach = h('div', { class: 'explore__teach', 'aria-live': 'polite' }, move, idea, honesty, hint, trapSlot, plans);
 
   const list = h('div', { class: 'mlist' });
+  const listEmpty = h('p', { class: 'mlist__empty' }, 'Press Next to begin.');
   const listBox = h(
     'section',
     { class: 'explore__moves', 'aria-labelledby': 'explore-moves' },
     h('h2', { class: 'sr-only', id: 'explore-moves' }, 'Moves'),
+    listEmpty,
     list,
   );
+  // The next trap on this line, while it is still ahead of the cursor.
+  const ahead = h('div', { class: 'explore__ahead' });
 
   const back = h('button', { type: 'button', class: 'btn btn--secondary explore__back' }, h('span', { 'aria-hidden': 'true' }, '←'), 'Back');
   const next = h(
@@ -152,7 +201,7 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     'div',
     { class: 'explore', 'data-opening': o.id },
     h('div', { class: 'explore__stage' }, boardHost, teach),
-    h('aside', { class: 'explore__panel', 'aria-label': 'Line' }, head, honesty, listBox, nav),
+    h('aside', { class: 'explore__panel', 'aria-label': 'Line' }, head, listBox, ahead, nav),
   );
   el.append(root);
 
@@ -217,12 +266,14 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   function buildList(): void {
     const notes = annotations();
     const trapAt = new Set(marks.map((m) => m.n));
-    const row = (nodes: HTMLElement[]) => h('div', { class: 'mnote' }, ...nodes);
+    // Each note row carries the cursor value from which it is revealed.
+    const row = (nodes: HTMLElement[], from: number) => h('div', { class: 'mnote', 'data-from': from }, ...nodes);
     const out: HTMLElement[] = [];
     moveButtons = [];
-    if (notes.has(-1)) out.push(row(notes.get(-1)!));
+    if (notes.has(-1)) out.push(row(notes.get(-1)!, 0));
     for (let i = 0; i < plies.length; i += 2) {
       const cells: HTMLElement[] = [h('span', { class: 'mnum', 'aria-hidden': 'true' }, `${i / 2 + 1}.`)];
+      const glyphed = (j: number) => `${plies[j].san}${plies[j].glyph ?? ''}`;
       for (const j of [i, i + 1]) {
         if (j >= plies.length) break;
         const target = j + 1;
@@ -232,26 +283,58 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
             type: 'button',
             class: `mv${j % 2 ? ' mv--black' : ''}${trapAt.has(target) ? ' mv--trap' : ''}`,
             'data-n': target,
-            'aria-label': moveLabel(j, plies[j].san) + (trapAt.has(target) ? ' (a trap starts here)' : ''),
+            'aria-label': moveLabel(j, plies[j].san, plies[j].glyph) + (trapAt.has(target) ? ' (a trap starts here)' : ''),
           },
-          plies[j].san,
+          glyphed(j),
         );
         b.addEventListener('click', () => go(target));
         moveButtons.push(b);
         cells.push(b);
       }
-      out.push(h('div', { class: 'mrow' }, ...cells));
-      const after = [...(notes.get(i) ?? []), ...(notes.get(i + 1) ?? [])];
-      if (after.length) out.push(row(after));
+      out.push(h('div', { class: 'mrow', 'data-from': i + 1 }, ...cells));
+      // Notes after White's ply show once that ply is reached; after Black's, once Black's is.
+      if (notes.has(i)) out.push(row(notes.get(i)!, i + 1));
+      if (notes.has(i + 1)) out.push(row(notes.get(i + 1)!, i + 2));
     }
     list.replaceChildren(...out);
   }
 
   function renderHead(): void {
-    const onMain = line.id === o!.main.id;
-    label.textContent = `${o!.eco} · ${onMain ? 'Main line' : 'Sideline'}`;
-    lineName.textContent = onMain ? '' : line.name;
-    lineName.hidden = onMain;
+    label.textContent = lineLabel(o!, line);
+    root.classList.toggle('explore--sideline', line.id !== o!.main.id);
+    root.classList.toggle('explore--traps', marks.length > 0);
+  }
+
+  /** "! Trap ahead on move N." with the trap's caption, while the next trap is still ahead. */
+  function renderAhead(): void {
+    const onTrap = marks.some((x) => x.n === n);
+    const next = onTrap ? undefined : marks.find((x) => x.n > n);
+    if (!next) {
+      ahead.replaceChildren();
+      ahead.hidden = true;
+      return;
+    }
+    ahead.hidden = false;
+    ahead.replaceChildren(
+      h(
+        'div',
+        { class: 'trapahead', 'data-trap': next.trap.id },
+        h('span', { class: 'trapahead__mark', 'aria-hidden': 'true' }, '!'),
+        h(
+          'p',
+          { class: 'trapahead__body' },
+          h('strong', { class: 'trapahead__title' }, `Trap ahead on move ${moveNumber(next.n)}.`),
+          h('span', { class: 'trapahead__text' }, ` ${next.trap.caption}`),
+        ),
+      ),
+    );
+  }
+
+  /** Only the moves played so far are listed (no spoilers); notes appear once their ply is reached. */
+  function revealList(): void {
+    listEmpty.hidden = n > 0;
+    for (const b of moveButtons) b.hidden = Number(b.dataset.n) > n;
+    for (const r of list.querySelectorAll<HTMLElement>('.mrow, .mnote')) r.hidden = Number(r.dataset.from) > n || n === 0;
   }
 
   function renderTrapNote(): void {
@@ -314,11 +397,15 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     const atStart = n === 0;
     const atEnd = n === plies.length;
     move.hidden = atStart;
-    move.textContent = atStart ? '' : moveLabel(n - 1, plies[n - 1].san);
+    move.textContent = atStart ? '' : moveLabel(n - 1, plies[n - 1].san, plies[n - 1].glyph);
     idea.textContent = atStart ? o!.summary : plies[n - 1].idea;
     hint.hidden = !atStart;
     plans.hidden = !atEnd;
+    if (honesty) honesty.hidden = !atStart;
+    if (tag) tag.hidden = atStart;
     renderTrapNote();
+    renderAhead();
+    revealList();
 
     back.disabled = atStart;
     next.hidden = atEnd;

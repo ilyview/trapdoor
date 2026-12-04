@@ -22,9 +22,9 @@ export const evans: Opening = {
       m('Nc6', 'Black defends the pawn with a knight.'),
       m('Bc4', 'Point your bishop at f7, the weak spot next to the Black king.'),
       m('Bc5', 'Black puts the bishop on its best square, aiming at f2.'),
-      m('b4', 'Offer a pawn to drag the bishop away and win time for your center.', [
+      { ...m('b4', 'Offer a pawn to drag the bishop away and win time for your center.', [
         { from: 'b4', to: 'c5', tone: 'move' },
-      ]),
+      ]), glyph: '!?' },
       m('Bxb4', 'Black takes the free pawn.'),
       m('c3', 'Kick the bishop and get ready to push d4 with support.'),
       m('Ba5', 'The bishop retreats but keeps an eye on c3 and on your king behind it.'),

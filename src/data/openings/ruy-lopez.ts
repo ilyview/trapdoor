@@ -149,7 +149,7 @@ export const ruyLopez: Opening = {
         m('Nxd4', 'Black happily trades on d4.'),
         m('Nxd4', 'Take back with the knight.'),
         m('exd4', 'Black takes back with the pawn.'),
-        m('Qxd4', 'Taking back with the queen is the mistake that springs the trap.'),
+        { ...m('Qxd4', 'Taking back with the queen is the mistake that springs the trap.'), glyph: '??' },
         m('c5', 'Black hits the queen and threatens c4 to shut in your bishop.', [
           { from: 'c5', to: 'c4', tone: 'threat' },
         ]),

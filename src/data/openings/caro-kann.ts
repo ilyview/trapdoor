@@ -122,7 +122,7 @@ export const caroKann: Opening = {
         m('Nxe4', 'White takes back with the knight.'),
         m('Nd7', 'Develop the knight to d7 instead of bringing the bishop out first.'),
         m('Qe2', 'White quietly puts the queen behind its knight, on the same line as your king.'),
-        m('Ngf6', 'This natural move ignores the threat, and the knight on d7 still blocks your king.'),
+        { ...m('Ngf6', 'This natural move ignores the threat, and the knight on d7 still blocks your king.'), glyph: '??' },
         m('Nd6#', 'Checkmate, because your e-pawn cannot take: the queen behind it would then attack your king.', [
           { from: 'd6', to: 'e8', tone: 'threat' },
           { from: 'e2', to: 'e7', tone: 'threat' },
