@@ -1,8 +1,9 @@
 import type { AppContext, ScreenParams } from '../app/context';
 import { createSvgBoard } from '../board/svg-board';
-import type { Uci } from '../board/types';
+import type { BoardView, Uci } from '../board/types';
+import { canUseWebGL, FALLBACK_NOTE, NO_WEBGL_NOTE } from '../board3d/webgl';
 import { expandLine } from '../data/expand';
-import type { Opening, Ply, Side, Trap } from '../data/types';
+import type { Arrow, Opening, Ply, Side, Trap } from '../data/types';
 import { expectedSan, hintSquare, pickLine, startDrill, submit, type DrillState, type SubmitResult } from '../drill/engine';
 import { cardId, dueCards, newCard, review, type Card, type Grade } from '../srs/schedule';
 import { h } from '../ui/dom';
@@ -239,19 +240,23 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     list,
   );
 
-  // 2D / 3D: 3D arrives with Task 13; 2D is the default.
+  // 2D / 3D: 2D is the default; 3D needs WebGL (three.js loads only when it is chosen).
+  const webgl = canUseWebGL();
   const view2d = h('button', { type: 'button', class: 'drill__seg-btn', 'aria-pressed': 'true' }, '2D');
   const view3d = h(
     'button',
-    { type: 'button', class: 'drill__seg-btn', 'aria-pressed': 'false', disabled: true, 'aria-describedby': 'drill-3d-note' },
+    { type: 'button', class: 'drill__seg-btn', 'aria-pressed': 'false', disabled: !webgl, 'aria-describedby': 'drill-3d-note' },
     '3D',
   );
+  const viewNote = h('p', { class: 'drill__view-note', id: 'drill-3d-note' }, webgl ? '' : NO_WEBGL_NOTE);
+  viewNote.hidden = webgl;
   const viewToggle = h(
     'div',
     { class: 'drill__view' },
     h('div', { class: 'drill__seg', role: 'group', 'aria-label': 'Board' }, view2d, view3d),
-    h('p', { class: 'drill__view-note', id: 'drill-3d-note' }, '3D arrives with the Gambit Room'),
+    viewNote,
   );
+  const boardLoading = h('p', { class: 'drill__board-loading', role: 'status', hidden: true }, 'Setting up the 3D board…');
 
   const arrow = () => h('span', { class: 'btn__arrow', 'aria-hidden': 'true' }, '→');
   const exploreFirst = h('a', { class: 'btn btn--secondary drill__explore' }, 'Explore first');
@@ -271,8 +276,144 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   );
   el.append(root);
 
-  const board = createSvgBoard(boardHost);
+  // ---------- the board: 2D, or 3D on request ----------
+  /** What the board shows, so a swap to the other board keeps it all. */
+  const shownState = {
+    fen: null as string | null,
+    lastMove: undefined as [string, string] | undefined,
+    orientation: 'white' as Side,
+    hint: null as string | null,
+    arrows: [] as Arrow[],
+    interactive: false,
+  };
+  const moveListeners: ((m: Uci) => void)[] = [];
+  let current: BoardView = createSvgBoard(boardHost);
+  let kind: '2d' | '3d' = '2d';
+  let slot3d: HTMLElement | null = null;
+  let swapGen = 0;
+  let unmounted = false;
+  boardHost.append(boardLoading);
+
+  const attach = (b: BoardView) =>
+    b.onMove((m) => {
+      if (b === current) for (const cb of moveListeners) cb(m);
+    });
+  attach(current);
+
+  /** The screen talks to this; it forwards to whichever board is up and remembers the state. */
+  const board: BoardView = {
+    setPosition(fen, opts) {
+      shownState.fen = fen;
+      shownState.lastMove = opts?.lastMove;
+      return current.setPosition(fen, opts);
+    },
+    setArrows(a) {
+      shownState.arrows = [...a];
+      current.setArrows(a);
+    },
+    setHighlight(sq, tone = 'hint') {
+      if (sq === null || tone === 'ok') shownState.hint = null;
+      else if (tone === 'hint') shownState.hint = sq;
+      current.setHighlight(sq, tone);
+    },
+    setOrientation(s) {
+      shownState.orientation = s;
+      current.setOrientation(s);
+    },
+    setInteractive(on) {
+      shownState.interactive = on;
+      current.setInteractive(on);
+    },
+    onMove(cb) {
+      moveListeners.push(cb);
+    },
+    destroy() {
+      current.destroy();
+    },
+  };
   board.setInteractive(false);
+
+  /** Put `next` up in place of the current board, showing exactly what it showed. */
+  function adopt(next: BoardView): void {
+    const hadFocus = boardHost.contains(document.activeElement);
+    next.setOrientation(shownState.orientation);
+    if (shownState.fen) void next.setPosition(shownState.fen, { lastMove: shownState.lastMove });
+    next.setArrows(shownState.arrows);
+    if (shownState.hint) next.setHighlight(shownState.hint, 'hint');
+    next.setInteractive(shownState.interactive);
+    const old = current;
+    current = next;
+    attach(next);
+    old.destroy();
+    if (hadFocus) focusBoard();
+  }
+
+  function renderView(): void {
+    view2d.setAttribute('aria-pressed', String(kind === '2d'));
+    view3d.setAttribute('aria-pressed', String(kind === '3d'));
+  }
+
+  function setViewNote(text: string): void {
+    viewNote.textContent = text;
+    viewNote.hidden = !text;
+  }
+
+  /** Swap boards in place. 3D loads three.js on demand; if that or WebGL fails, 2D stays with a note. */
+  async function useBoard(mode: '2d' | '3d'): Promise<void> {
+    const my = ++swapGen;
+    boardLoading.hidden = true;
+    if (mode === '2d') {
+      kind = '2d';
+      renderView();
+      if (!slot3d) return;
+      const slot = slot3d;
+      slot3d = null;
+      if (!slot.classList.contains('drill__board3d--loading')) adopt(createSvgBoard(boardHost));
+      slot.remove();
+      return;
+    }
+    if (kind === '3d') return;
+    kind = '3d';
+    renderView();
+    boardLoading.hidden = false;
+    const slot = h('div', { class: 'drill__board3d drill__board3d--loading' });
+    boardHost.append(slot);
+    slot3d = slot;
+    try {
+      const { createThreeBoard } = await import('../board3d/three-board');
+      const b = await createThreeBoard(slot);
+      if (my !== swapGen || unmounted) {
+        b.destroy();
+        return;
+      }
+      adopt(b);
+      slot.classList.remove('drill__board3d--loading');
+      boardLoading.hidden = true;
+    } catch (err) {
+      if (slot3d === slot) slot3d = null;
+      slot.remove();
+      if (my !== swapGen || unmounted) return;
+      console.warn('3D board: falling back to 2D.', err);
+      kind = '2d';
+      boardLoading.hidden = true;
+      renderView();
+      setViewNote(FALLBACK_NOTE);
+      ctx.state.settings.boardMode = '2d';
+      ctx.save();
+    }
+  }
+
+  function chooseBoard(mode: '2d' | '3d'): void {
+    if (mode === '3d' && !webgl) return;
+    if (ctx.state.settings.boardMode !== mode) {
+      ctx.state.settings.boardMode = mode;
+      ctx.save();
+    }
+    if (webgl) setViewNote('');
+    void useBoard(mode);
+  }
+  view2d.addEventListener('click', () => chooseBoard('2d'));
+  view3d.addEventListener('click', () => chooseBoard('3d'));
 
   // ---------- state ----------
   let target: DrillTarget = first!;
@@ -502,7 +643,7 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   }
 
   function focusBoard(): void {
-    root.querySelector<HTMLElement>('.tb-grid')?.focus({ preventScroll: true });
+    root.querySelector<HTMLElement>('.tb-grid, .tb3-surface')?.focus({ preventScroll: true });
   }
 
   function prompt(extra?: string): void {
@@ -670,9 +811,12 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   nextBtn.addEventListener('click', onNext);
 
   load(target);
+  if (webgl && ctx.state.settings.boardMode === '3d') void useBoard('3d');
 
   return () => {
     gen++;
+    swapGen++;
+    unmounted = true;
     for (const t of timers) clearTimeout(t);
     timers.clear();
     board.destroy();

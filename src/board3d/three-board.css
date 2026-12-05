@@ -1,0 +1,58 @@
+/* 3D board: the same dark Limelight stage as the 2D board, with the WebGL canvas
+   (transparent) drawn over its warm pool of light. Token colours only. */
+
+.tb3-board {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 1;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The stage light behind the board, as on the 2D board. */
+.tb3-board::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -41.5%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    var(--color-stage-glow),
+    color-mix(in srgb, var(--color-stage-1), var(--color-stage-glow) 15%) 55%,
+    var(--color-stage-0) 85%,
+    transparent
+  );
+}
+
+.tb3-surface {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  outline: none;
+  border-radius: var(--radius-md);
+}
+
+.tb3-board--interactive .tb3-surface { cursor: pointer; }
+.tb3-board--dragging .tb3-surface { cursor: grabbing; }
+
+.tb3-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tb3-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

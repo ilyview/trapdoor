@@ -32,7 +32,22 @@ export interface BoardView {
   destroy(): void;
 }
 
-/** Camera presets for the 3D board (Task 13). */
+/**
+ * Camera presets for the 3D board. 'overview': a three-quarter view of the whole board
+ * from the player's side. 'follow': closer, on the last move's squares. 'punchline': a
+ * low hero angle on the last move's target square. Eased over `ms`; instant with
+ * reduced motion or `ms <= 0`. Resolves when the camera arrives.
+ */
 export interface CameraApi {
   goTo(p: 'overview' | 'follow' | 'punchline', ms: number): Promise<void>;
 }
+
+export type CameraPreset = 'overview' | 'follow' | 'punchline';
+
+/**
+ * One step of a played sequence (the Gambit Room, Task 14). `ply` is the 0-based index
+ * of the move played in this beat: the board shows the position after it (with it as
+ * the last move); -1 shows the starting position. `camera`, if set, moves the 3D
+ * camera to that preset as the move plays; then the board holds for `holdMs`.
+ */
+export type Beat = { ply: number; camera?: 'overview' | 'follow' | 'punchline'; holdMs: number; caption?: string };

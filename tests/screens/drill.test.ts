@@ -109,12 +109,12 @@ describe('drill intro', () => {
     expect(el.querySelector('.tb-board--interactive')).toBeNull();
   });
 
-  it('shows a disabled 3D option with its reason', () => {
+  it('without WebGL (happy-dom has none), shows a disabled 3D option with its reason', () => {
     const { el } = mountDrill({ openingId: 'italian' });
     const [b2, b3] = el.querySelectorAll<HTMLButtonElement>('.drill__seg-btn');
     expect(b2.getAttribute('aria-pressed')).toBe('true');
     expect(b3.disabled).toBe(true);
-    expect(text(el, '.drill__view-note')).toBe('3D arrives with the Gambit Room');
+    expect(text(el, '.drill__view-note')).toBe('3D needs WebGL — 2D board is active');
   });
 });
 

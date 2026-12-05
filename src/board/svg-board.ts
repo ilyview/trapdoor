@@ -1,12 +1,12 @@
-import { Chess, type Move, type Square } from 'chess.js';
+import { Chess, type Move } from 'chess.js';
 import type { Arrow, Side } from '../data/types';
 import { FILES, pointToUnits, squareAt, squareAtCell, squareXY } from './geometry';
+import { describePiece, isOwn as ownAt, legalFrom as movesFrom, placement, resolveTarget as targetFor } from './moves';
 import { openPromotion, type PromotionChooser } from './promotion';
 import type { BoardView, HighlightTone, Uci } from './types';
 import './svg-board.css';
 
 const NS = 'http://www.w3.org/2000/svg';
-const PIECE_NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 const FALLBACK_PIECE_MS = 280;
 const DRAG_THRESHOLD_PX = 4;
 const FLASH_MS: Record<'error' | 'ok', number> = { error: 400, ok: 560 };
@@ -43,19 +43,6 @@ function el<K extends keyof SVGElementTagNameMap>(
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
   if (className) node.setAttribute('class', className);
   return node;
-}
-
-/** Square -> piece code ("wN") for a position. */
-function placement(chess: Chess): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const row of chess.board()) {
-    for (const p of row) if (p) out.set(p.square, `${p.color}${p.type.toUpperCase()}`);
-  }
-  return out;
-}
-
-function describePiece(code: string): string {
-  return `${code[0] === 'w' ? 'white' : 'black'} ${PIECE_NAMES[code[1].toLowerCase()]}`;
 }
 
 function prefersReducedMotion(): boolean {
@@ -390,28 +377,16 @@ export function createSvgBoard(host: HTMLElement): BoardView {
 
   // ---------- marks: selection, legal targets, drag hover ----------
   function legalFrom(sq: string): Move[] {
-    if (!chess) return [];
-    return chess.moves({ square: sq as Square, verbose: true });
+    return chess ? movesFrom(chess, sq) : [];
   }
 
   function isOwn(sq: string): boolean {
-    const p = chess?.get(sq as Square);
-    return !!p && p.color === chess!.turn();
+    return !!chess && ownAt(chess, sq);
   }
 
   /** Target square for a tap/drop on `sq`, mapping king→own rook to castling. Null if not legal. */
   function resolveTarget(from: string, sq: string): string | null {
-    if (!chess) return null;
-    const moves = legalFrom(from);
-    if (moves.some((m) => m.to === sq)) return sq;
-    const p = chess.get(from as Square);
-    const t = chess.get(sq as Square);
-    if (p?.type === 'k' && t?.type === 'r' && t.color === p.color) {
-      const kingside = sq[0] > from[0];
-      const castle = moves.find((m) => (kingside ? m.isKingsideCastle() : m.isQueensideCastle()));
-      if (castle) return castle.to;
-    }
-    return null;
+    return chess ? targetFor(chess, from, sq) : null;
   }
 
   function renderMarks(hover: string | null = null) {
