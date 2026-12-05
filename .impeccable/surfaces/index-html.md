@@ -12,7 +12,7 @@ Audience/job: one player (<1000 chess.com rapid, aiming for 3000) learning an ag
 Constraints: PRODUCT.md. 2D board default in Drill; 3D optional; reduced motion; no WebGL needed for 2D; 360 px phones.
 Chosen direction: Limelight (decision comp: .impeccable/mocks/decision/hf-limelight.png, critique reference only — code-led).
 Memorable moments: (1) the spotlight that follows the move being taught; (2) the Gambit Room punchline where the stage goes dark and the trap springs in 3D.
-Unresolved: 2D piece set must be our own (stand-ins in the comp are Lichess "cardinal", not shippable); black pieces need a light rim to read on dark squares.
+Unresolved: none. The 2D pieces are the Lichess "Cardinal" set, chosen by the user on 2026-12-04 for this free, non-commercial app, used under CC BY-NC-SA 4.0 and credited in CREDITS.md. The black-rim note no longer applies: Cardinal's black pieces carry their own light-grey outline (the stroke in public/pieces/b*.svg), so they read on the dark squares.
 
 ## Direction contract
 
