@@ -19,9 +19,11 @@ test('3D Drill: the board loads, shows its FEN and takes the first move by taps'
   await page.evaluate(() => localStorage.clear());
   const webgl = await page.evaluate(() => {
     const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
+    return !!c.getContext('webgl2');
   });
-  test.skip(!webgl, 'This headless Chromium has no WebGL (SwiftShader) here.');
+  // No silent skip: without WebGL this test fails, unless TRAPDOOR_SKIP_WEBGL=1 says so on purpose.
+  test.skip(!webgl && process.env.TRAPDOOR_SKIP_WEBGL === '1', 'TRAPDOOR_SKIP_WEBGL=1: no WebGL in this environment.');
+  expect(webgl, 'WebGL 2 is needed (headless Chromium runs SwiftShader with --enable-unsafe-swiftshader); set TRAPDOOR_SKIP_WEBGL=1 to skip').toBe(true);
 
   await page.goto('/?e2e#/drill/italian/main');
   await expect(page.locator('.drill .tb-board')).toBeVisible();

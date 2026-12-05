@@ -180,6 +180,21 @@ describe('drill: the 3D board', () => {
     expect(el.querySelector('.tb-board')).toBeNull();
   });
 
+  it('a failed 3D load on a visit with 3D saved keeps the saved choice for next time', async () => {
+    three.mode = 'fail';
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const ctx = makeCtx([], { settings: { boardMode: '3d', includeAdvanced: false } });
+    const save = vi.spyOn(ctx.store, 'save');
+    const { el } = mountDrill({ openingId: 'italian', lineId: 'main' }, ctx);
+    await settle();
+    expect(el.querySelector('.tb-board')).not.toBeNull();
+    expect(el.querySelector('.drill__view-note')!.textContent).toBe('3D board could not start — 2D board is active');
+    expect(seg(el)[0].getAttribute('aria-pressed')).toBe('true');
+    expect(ctx.state.settings.boardMode).toBe('3d');
+    expect(ctx.saves).toBe(0);
+    for (const [s] of save.mock.calls) expect(s.settings.boardMode).not.toBe('2d');
+  });
+
   it('falls back to 2D with a one-line note when 3D fails', async () => {
     three.mode = 'fail';
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -193,7 +208,9 @@ describe('drill: the 3D board', () => {
     expect(note.hidden).toBe(false);
     expect(note.textContent).toBe('3D board could not start — 2D board is active');
     expect(seg(el)[0].getAttribute('aria-pressed')).toBe('true');
-    expect(ctx.state.settings.boardMode).toBe('2d');
+    // The click saved '3d'; the failure does not overwrite it.
+    expect(ctx.state.settings.boardMode).toBe('3d');
+    expect(ctx.saves).toBe(1);
   });
 
   it('a saved 3D choice brings the 3D board up on the next visit; 2D swaps back', async () => {

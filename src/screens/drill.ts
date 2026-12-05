@@ -393,13 +393,13 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
       if (slot3d === slot) slot3d = null;
       slot.remove();
       if (my !== swapGen || unmounted) return;
+      // 2D for this visit only: the saved choice stays '3d', so the next visit tries again
+      // (a dropped connection should not undo the player's choice).
       console.warn('3D board: falling back to 2D.', err);
       kind = '2d';
       boardLoading.hidden = true;
       renderView();
       setViewNote(FALLBACK_NOTE);
-      ctx.state.settings.boardMode = '2d';
-      ctx.save();
     }
   }
 

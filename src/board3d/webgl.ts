@@ -1,12 +1,13 @@
 /**
- * Can this browser draw the 3D board? A throwaway canvas asks for a WebGL context and
- * gives it straight back. Tiny on purpose: the Drill screen imports it statically,
+ * Can this browser draw the 3D board? three's WebGLRenderer needs WebGL 2, so a
+ * throwaway canvas asks for a WebGL 2 context (WebGL 1 alone does not count) and gives
+ * it straight back. Tiny on purpose: the Drill screen imports it statically,
  * three.js only arrives with the 3D board itself.
  */
 export function canUseWebGL(): boolean {
   try {
     const canvas = document.createElement('canvas');
-    const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGLRenderingContext | null;
+    const gl = canvas.getContext('webgl2') as WebGL2RenderingContext | null;
     if (!gl) return false;
     gl.getExtension?.('WEBGL_lose_context')?.loseContext();
     return true;

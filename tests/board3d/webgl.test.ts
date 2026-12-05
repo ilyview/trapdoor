@@ -18,6 +18,12 @@ describe('canUseWebGL', () => {
     expect(canUseWebGL()).toBe(false);
   });
 
+  it('is false with WebGL 1 only (three needs WebGL 2)', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) =>
+      kind === 'webgl2' ? null : ({ getExtension: () => null } as unknown as RenderingContext)) as typeof HTMLCanvasElement.prototype.getContext);
+    expect(canUseWebGL()).toBe(false);
+  });
+
   it('is false when getContext throws', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
       throw new Error('blocked');
