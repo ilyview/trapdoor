@@ -21,9 +21,20 @@ describe('parseRoute', () => {
     expect(parseRoute('#/explore').name).toBe('home');
   });
 
-  it('parses drill with and without an opening', () => {
-    expect(parseRoute('#/drill')).toEqual({ name: 'drill', params: { openingId: undefined } });
-    expect(parseRoute('#/drill/latvian')).toEqual({ name: 'drill', params: { openingId: 'latvian' } });
+  it('parses drill with and without an opening and a line', () => {
+    expect(parseRoute('#/drill')).toStrictEqual({ name: 'drill', params: { openingId: undefined, lineId: undefined } });
+    expect(parseRoute('#/drill/latvian')).toStrictEqual({ name: 'drill', params: { openingId: 'latvian', lineId: undefined } });
+    expect(parseRoute('#/drill/italian/two-knights')).toStrictEqual({
+      name: 'drill',
+      params: { openingId: 'italian', lineId: 'two-knights' },
+    });
+  });
+
+  it('passes a trap lineId through to the drill', () => {
+    expect(parseRoute('#/drill/albin/trap-lasker')).toStrictEqual({
+      name: 'drill',
+      params: { openingId: 'albin', lineId: 'trap-lasker' },
+    });
   });
 
   it('parses traps with zero, one or two params', () => {
@@ -45,7 +56,7 @@ describe('parseRoute', () => {
   });
 
   it('sends garbage home', () => {
-    for (const h of ['#/nope', '#/explore/italian/main/extra', '#/drill/a/b', '#/%E0%A4%A', '#/traps/%20', '#!?x=1']) {
+    for (const h of ['#/nope', '#/explore/italian/main/extra', '#/drill/a/b/c', '#/%E0%A4%A', '#/traps/%20', '#!?x=1']) {
       expect(parseRoute(h)).toEqual({ name: 'home', params: {} });
     }
   });

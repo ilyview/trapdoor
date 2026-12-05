@@ -1,0 +1,564 @@
+/* Drill: Explore's sibling. Desktop (Figma 7:667): the board on the centre stage with
+   the prompt under it, and the line panel on the right (label, opening, progress, the
+   moves so far, the buttons at the foot). Phone (Figma 9:1626): wordmark and opening
+   pill, progress, the board, the prompt and the two buttons in the first screen; the
+   moves strip and the 2D/3D switch sit below. Shared pieces (head, move list, buttons)
+   use Explore's classes. */
+
+.drill {
+  /* Phone: the tallest board that still leaves the head, progress, prompt and buttons
+     inside the first screen. */
+  --drill-reserve: 360px;
+  --drill-fit: max(260px, calc(100dvh - var(--tabbar-height, 64px) - env(safe-area-inset-bottom) - var(--drill-reserve)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  max-width: min(560px, var(--drill-fit));
+  margin: 0 auto;
+}
+
+.drill [hidden] { display: none !important; }
+
+/* The board's stage light spills past its edges; everything around it paints above. */
+.drill__head,
+.drill__progress,
+.drill__teach,
+.drill__moves,
+.drill__view {
+  position: relative;
+  z-index: 1;
+}
+
+.drill__stage,
+.drill__panel { display: contents; }
+
+.drill__head { order: 1; }
+.drill__progress { order: 2; }
+.drill__board { order: 3; }
+.drill__teach { order: 4; }
+.drill__nav { order: 5; }
+.drill__moves { order: 6; }
+.drill__view { order: 7; }
+
+/* ---------- head ---------- */
+.drill__meta { display: flex; }
+
+/* ---------- progress ---------- */
+.drill__progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.drill__count {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.drill__line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+}
+
+.drill__line::after {
+  content: '·';
+  margin-left: var(--space-2);
+  color: var(--color-text-faint);
+}
+
+.drill__count-move { white-space: nowrap; }
+
+.drill__count-session {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--color-text-faint);
+}
+
+.drill__bar {
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-line-hairline) 85%, transparent);
+  overflow: hidden;
+}
+
+.drill__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent-gold);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform var(--motion-spotlight-duration) var(--motion-spotlight-ease);
+}
+
+/* ---------- board ---------- */
+.drill__board { width: 100%; }
+
+/* ---------- the prompt ---------- */
+.drill__teach {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+}
+
+.drill__kicker { color: var(--color-text-faint); }
+
+.drill__move {
+  font-family: var(--type-move-family);
+  font-size: var(--type-move-size);
+  line-height: var(--type-move-line);
+  font-weight: var(--type-move-weight);
+  letter-spacing: var(--type-move-tracking);
+  color: var(--color-accent-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.drill__move[data-tone='plain'] { color: var(--color-text-primary); }
+
+/* "6. ?": the number in gold, the question mark waiting in plain white. */
+.drill__no { margin-right: 0.28em; }
+.drill__no:not([hidden]) + .drill__rest { color: var(--color-text-primary); }
+
+.drill__text {
+  font-family: var(--type-body-family);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  color: color-mix(in srgb, var(--color-text-primary), var(--color-text-muted) 30%);
+  text-wrap: pretty;
+}
+
+.drill--lights-out .drill__text { color: var(--color-text-primary); }
+
+/* Recap of the latest plies: each move in mono, then its idea. */
+.drill__notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.drill__note {
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.drill__note-move {
+  margin-right: var(--space-2);
+  font-family: var(--type-notation-family);
+  color: var(--color-text-primary);
+}
+
+/* ---------- line mastered: a gold accent and one slow sweep of light ---------- */
+.drill__mastered {
+  position: relative;
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+  overflow: hidden;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent-gold) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent-gold) 45%, transparent);
+  color: var(--color-accent-gold);
+  font-family: var(--type-label-family);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: var(--type-label-transform);
+}
+
+.drill__mastered-mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent-gold);
+  box-shadow: 0 0 8px var(--color-accent-gold);
+}
+
+.drill__mastered::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--color-annotation) 45%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-110%);
+  animation: drill-sweep 1600ms var(--motion-spotlight-ease) 360ms both;
+  pointer-events: none;
+}
+
+/* The grade itself catches the light once. */
+.drill--mastered .drill__move {
+  background: linear-gradient(
+      100deg,
+      var(--color-accent-gold) 35%,
+      var(--color-annotation) 50%,
+      var(--color-accent-gold) 65%
+    )
+    0 0 / 300% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: drill-shine 1600ms var(--motion-spotlight-ease) 360ms both;
+}
+
+@keyframes drill-sweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(110%); }
+}
+
+@keyframes drill-shine {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drill__mastered::after { animation: none; opacity: 0; }
+  .drill--mastered .drill__move { animation: none; background: none; color: var(--color-accent-gold); }
+}
+
+/* ---------- buttons ---------- */
+.drill__nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.drill__nav .btn {
+  width: 100%;
+  min-height: 56px;
+  padding-inline: var(--space-4);
+  white-space: nowrap;
+}
+
+.drill__nav .btn:disabled {
+  cursor: default;
+  color: var(--color-text-faint);
+  box-shadow: inset 0 0 0 1px var(--color-line-hairline);
+  background: transparent;
+}
+
+.drill__start,
+.drill__next { font-weight: var(--type-title-weight); }
+
+/* ---------- moves so far ---------- */
+.drill__moves { min-width: 0; }
+
+.drill .mv--static { cursor: default; }
+.drill .mv--static:not(.is-current):hover {
+  background: transparent;
+  color: color-mix(in srgb, var(--color-text-primary), var(--color-text-muted) 50%);
+}
+
+/* A move found after a hint, or shown: a small mark after it, not a scolding. */
+.drill .mv--hinted:not(.is-current)::after,
+.drill .mv--revealed:not(.is-current)::after {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 6px;
+  border-radius: 50%;
+  vertical-align: 0.2em;
+  background: var(--color-accent-gold-deep);
+}
+
+.drill .mv--revealed:not(.is-current)::after { background: var(--color-text-faint); }
+
+/* ---------- 2D / 3D ---------- */
+.drill__view {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.drill__seg {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-line-hairline) 50%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-line-hairline) 88%, transparent);
+}
+
+.drill__seg-btn {
+  min-width: 40px;
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: var(--type-label-family);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  font-weight: var(--type-label-weight);
+  color: var(--color-text-muted);
+}
+
+.drill__seg-btn[aria-pressed='true'] {
+  background: var(--color-stage-3);
+  color: var(--color-text-primary);
+}
+
+.drill__seg-btn:disabled {
+  cursor: not-allowed;
+  color: color-mix(in srgb, var(--color-text-faint) 70%, transparent);
+}
+
+.drill__view-note {
+  font-family: var(--type-small-family);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  color: var(--color-text-faint);
+}
+
+/* ---------- nothing due ---------- */
+.drill-empty .ph__note { max-width: 30em; text-wrap: pretty; }
+
+.drill-empty__soon {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  text-wrap: balance;
+  background: color-mix(in srgb, var(--color-line-hairline) 40%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-line-hairline) 80%, transparent);
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-muted);
+}
+
+.drill-empty__soon strong { color: var(--color-text-primary); font-weight: var(--type-body-strong-weight); white-space: nowrap; }
+
+@media (min-width: 1024px) {
+  /* Calm and centred in the stage, under its own soft pool of light. */
+  .ph.drill-empty {
+    position: relative;
+    padding-top: max(var(--space-16), calc((100dvh - 560px) / 2));
+  }
+
+  .drill-empty::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: calc(max(var(--space-16), calc((100dvh - 560px) / 2)) - 120px);
+    width: 640px;
+    height: 480px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    background: radial-gradient(closest-side, var(--color-stage-glow), transparent);
+    opacity: 0.7;
+  }
+}
+
+/* ---------- phone & tablet (Figma 9:1626) ---------- */
+@media (max-width: 1023.98px) {
+  .shell[data-route='drill']:has(.drill) .stage {
+    padding-top: 0;
+    padding-inline: var(--space-3);
+  }
+
+  .explore__head.drill__head {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-1) 0;
+  }
+
+  /* The label is the panel's; on a phone the progress row names the line. */
+  .drill__meta { display: none; }
+
+  .drill__progress { padding-inline: var(--space-1); }
+
+  .drill__teach { margin-top: var(--space-1); }
+
+  /* The buttons stay within thumb reach, just above the tab bar. */
+  .drill__nav {
+    position: sticky;
+    bottom: calc(var(--tabbar-height, 64px) + env(safe-area-inset-bottom));
+    z-index: 5;
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0;
+    padding: var(--space-2) var(--space-5) var(--space-3);
+    background: linear-gradient(to top, var(--color-stage-0) 75%, transparent);
+  }
+
+  .drill__moves,
+  .drill__view { padding-inline: var(--space-2); }
+
+  /* The recap keeps to one line per ply, so the prompt and buttons never move under
+     the sticky buttons; the full idea was on screen while the move was played. */
+  .drill__note {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* Nothing due: the two actions full width, the gold one first. */
+  .drill-empty .ph__actions {
+    flex-direction: column-reverse;
+    align-self: stretch;
+  }
+
+  /* The moves become one sideways strip, as in Explore. */
+  .drill .mlist {
+    --explore-bleed: max(var(--space-5), calc(50vw - 50%));
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin: 0 calc(-1 * var(--explore-bleed));
+    padding: var(--space-1) var(--explore-bleed);
+    scroll-padding-inline: var(--explore-bleed);
+  }
+}
+
+/* ---------- desktop: Explore's three zones ---------- */
+@media (min-width: 1024px) {
+  .shell[data-route='drill']:has(.drill) .stage {
+    padding-right: calc(var(--explore-panel) + var(--space-10));
+    /* Same stage geometry as Explore, so switching tabs never moves the board. */
+    padding-top: max(var(--space-10), calc((100dvh - 758px) / 2));
+    background: var(--color-stage-0);
+  }
+
+  .shell[data-route='drill'] .stage__tabs { margin-bottom: var(--space-6); }
+
+  .drill {
+    display: block;
+    max-width: none;
+  }
+
+  .drill > * > * { order: 0; }
+
+  .drill__stage {
+    /* Explore's board: 568 px framed at 900 px tall, never below 300 px. */
+    --drill-board: min(100%, max(300px, min(568px, calc(100dvh - 332px))));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-6);
+    min-width: 0;
+  }
+
+  .drill__board {
+    width: var(--drill-board);
+    min-width: 300px;
+  }
+
+  /* The prompt, centred under the board (the comp's "YOUR MOVE · WHITE", "4. ?"). */
+  .drill__teach {
+    align-items: center;
+    width: var(--drill-board);
+    min-width: 300px;
+    padding: 0;
+    text-align: center;
+  }
+
+  .drill__text {
+    max-width: 31em;
+    font-family: var(--type-idea-family);
+    font-size: var(--type-idea-size);
+    line-height: var(--type-idea-line);
+  }
+
+  .drill__notes { align-items: center; }
+  .drill__note { max-width: 34em; }
+
+  .drill__mastered { align-self: center; }
+
+  .drill__panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    width: var(--explore-panel);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
+    padding: var(--space-8);
+    background: var(--column-surface);
+    box-shadow: inset 1px 0 0 color-mix(in srgb, var(--color-line-hairline) 75%, transparent);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .drill__head,
+  .drill__progress,
+  .drill__view,
+  .drill__nav { flex: none; }
+
+  .explore__head.drill__head { gap: var(--space-4); }
+
+  .drill__label {
+    font-weight: var(--type-small-weight);
+    letter-spacing: 0.06em;
+  }
+
+  .drill__title {
+    font-family: var(--type-headline-family);
+    font-size: var(--type-headline-size);
+    line-height: var(--type-headline-line);
+    font-weight: var(--type-headline-weight);
+    letter-spacing: var(--type-headline-tracking);
+    text-wrap: balance;
+  }
+
+  .drill__moves {
+    flex: 0 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .drill .mlist {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    margin: calc(-1 * var(--space-1));
+    padding: var(--space-1);
+  }
+
+  .drill__view { margin-top: auto; }
+
+  .drill__nav { gap: var(--space-3); }
+
+  .drill__nav .btn {
+    min-height: 52px;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-lg);
+  }
+
+  .drill__nav .btn--secondary:not(:disabled) {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-line-strong) 70%, transparent);
+  }
+}

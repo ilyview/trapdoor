@@ -18,7 +18,8 @@ function decode(s: string): string | null {
 }
 
 /**
- * `#/`, `#/explore/:openingId/:lineId?`, `#/drill/:openingId?`, `#/traps/:openingId?/:trapId?`.
+ * `#/`, `#/explore/:openingId/:lineId?`, `#/drill/:openingId?/:lineId?`, `#/traps/:openingId?/:trapId?`.
+ * A drill lineId of the form `trap-<trapId>` drills that trap (the screen resolves it).
  * Anything else is home. Opening ids are not checked here: the screen handles unknown ones.
  */
 export function parseRoute(hash: string): Route {
@@ -36,7 +37,7 @@ export function parseRoute(hash: string): Route {
     case 'explore':
       return a ? { name, params: { openingId: a, lineId: b } } : HOME;
     case 'drill':
-      return b === undefined ? { name, params: { openingId: a } } : HOME;
+      return { name, params: { openingId: a, lineId: b } };
     case 'traps':
       return { name, params: { openingId: a, trapId: b } };
     default:

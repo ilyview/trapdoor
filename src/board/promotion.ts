@@ -91,7 +91,16 @@ export function openPromotion(
       close(null);
     }
   });
+  // On touch screens the tap that opens the chooser (on the promotion square) is
+  // followed by its own click, which lands on the option that just appeared under the
+  // finger. Only accept a pointer click whose press started inside the menu; keyboard
+  // and programmatic clicks (detail 0) always count.
+  let pressed = false;
+  menu.addEventListener('pointerdown', () => {
+    pressed = true;
+  });
   menu.addEventListener('click', (e) => {
+    if (e.detail > 0 && !pressed) return;
     const b = (e.target as Element).closest<HTMLButtonElement>('button[data-piece]');
     if (b) close(b.dataset.piece as Promotion);
   });

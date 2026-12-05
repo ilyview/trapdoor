@@ -70,12 +70,14 @@ export function trapMarks(plies: Ply[], traps: Trap[]): TrapMark[] {
   return out.sort((a, b) => a.n - b.n);
 }
 
-interface Walk {
+export interface Walk {
+  /** FEN after n plies (fens[0] = start). */
   fens: string[];
+  /** [from, to] of ply i. */
   moves: [string, string][];
 }
 
-function walk(plies: Ply[]): Walk {
+export function walk(plies: Ply[]): Walk {
   const g = new Chess();
   const fens = [g.fen()];
   const moves: [string, string][] = [];
@@ -87,19 +89,21 @@ function walk(plies: Ply[]): Walk {
   return { fens, moves };
 }
 
-function reducedMotion(): boolean {
+export function reducedMotion(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function missing(note: string, extra?: HTMLElement): HTMLElement {
-  const { root } = placeholder({ mode: 'Explore', title: 'Opening not found', note });
+/** The "not found" view shared by Explore and Drill. */
+export function missing(note: string, extra?: HTMLElement, opts: { mode?: string; title?: string } = {}): HTMLElement {
+  const { root } = placeholder({ mode: opts.mode ?? 'Explore', title: opts.title ?? 'Opening not found', note });
   const text = root.querySelector('.ph__text')!;
   const actions = h('div', { class: 'ph__actions' }, h('a', { class: 'btn btn--secondary', href: '#/' }, 'Back to home'), extra);
   text.append(actions);
   return root;
 }
 
-function findLine(o: Opening, id: string | undefined): Line | undefined {
+/** The line with this id (no id: the main line). */
+export function findLine(o: Opening, id: string | undefined): Line | undefined {
   if (!id || id === o.main.id) return o.main;
   return o.sidelines.find((l) => l.id === id);
 }

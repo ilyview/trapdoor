@@ -362,6 +362,22 @@ describe('promotion', () => {
     expect(h.moves).toEqual([{ from: 'f2', to: 'g1', promotion: 'n' }]);
   });
 
+  it('ignores the ghost click of the tap that opened it (touch)', async () => {
+    const h = await mount(PROMO);
+    tap(h, 'e7');
+    tap(h, 'e8');
+    const queen = h.el.querySelector<HTMLButtonElement>('.tb-promo button[data-piece="q"]')!;
+    // The tap's own click lands on the option under the finger: no press started there.
+    queen.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(h.moves).toEqual([]);
+    expect(h.el.querySelector('.tb-promo')).not.toBeNull();
+    // A real press on an option chooses it.
+    const knight = h.el.querySelector<HTMLButtonElement>('.tb-promo button[data-piece="n"]')!;
+    knight.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    knight.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(h.moves).toEqual([{ from: 'e7', to: 'e8', promotion: 'n' }]);
+  });
+
   it('Escape cancels without emitting', async () => {
     const h = await mount(PROMO);
     tap(h, 'e7');
