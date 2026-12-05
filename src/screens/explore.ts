@@ -228,12 +228,25 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     h('span', { class: 'btn__arrow', 'aria-hidden': 'true' }, '→'),
   );
   const nav = h('div', { class: 'explore__nav' }, back, next, drill);
+  // The printable A4 sheet (npm run sheets renders public/print/cheatsheets/<id>.pdf).
+  const print = h(
+    'a',
+    {
+      class: 'explore__print',
+      href: `./print/cheatsheets/${o.id}.pdf`,
+      target: '_blank',
+      rel: 'noopener',
+      title: `A one-page A4 PDF of the ${o.name}: main line, plan and traps`,
+    },
+    'Print cheat sheet',
+    h('span', { class: 'explore__print-arrow', 'aria-hidden': 'true' }, '↗'),
+  );
 
   const root = h(
     'div',
     { class: 'explore', 'data-opening': o.id },
     h('div', { class: 'explore__stage' }, boardHost, teach),
-    h('aside', { class: 'explore__panel', 'aria-label': 'Line' }, head, listBox, ahead, nav),
+    h('aside', { class: 'explore__panel', 'aria-label': 'Line' }, head, listBox, ahead, nav, print),
   );
   el.append(root);
 

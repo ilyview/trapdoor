@@ -44,6 +44,16 @@ describe('pwa build', () => {
     expect(sw).toMatch(/createHandlerBoundToURL\(["']index\.html["']\)/);
   });
 
+  it('ships the cheat sheets and share image without precaching them, and lets PDF navigations through', () => {
+    expect(existsSync(join(outDir, 'print/cheatsheets/italian.pdf'))).toBe(true);
+    expect(existsSync(join(outDir, 'og.png'))).toBe(true);
+    expect(precached.filter((u) => u.endsWith('.pdf') || u.startsWith('print/'))).toEqual([]);
+    expect(precached).not.toContain('og.png');
+    expect(precached).toContain('icons/icon-192.png');
+    // The NavigationRoute's denylist keeps "open the PDF in a new tab" from getting the app shell.
+    expect(sw).toMatch(/denylist:\s*\[[^\]]*print/);
+  });
+
   it('emits a manifest with the name, 192 and 512 icons and standalone display', () => {
     const m = JSON.parse(readFileSync(join(outDir, 'manifest.webmanifest'), 'utf8'));
     expect(m.name).toBe('Trapdoor');

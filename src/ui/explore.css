@@ -45,6 +45,7 @@
 .explore__ahead { order: 4; }
 .explore__nav { order: 5; }
 .explore__moves { order: 6; }
+.explore__print { order: 7; }
 
 /* ---------- head ---------- */
 .explore__head {
@@ -286,6 +287,27 @@
   box-shadow: inset 0 0 0 1px var(--color-line-hairline);
   background: transparent;
 }
+
+/* ---------- print link: quiet, under everything ---------- */
+.explore__print {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-faint);
+  text-decoration: none;
+  transition: color var(--motion-micro-duration) var(--motion-micro-ease);
+}
+.explore__print:hover { color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 3px; }
+.explore__print:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; color: var(--color-text-muted); }
+.explore__print-arrow { font-size: 0.9em; }
 
 /* ---------- move list ---------- */
 .explore__moves { min-width: 0; }

@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<!-- Print template for the A4 opening cheat sheets. scripts/render-cheatsheets.mjs fills the
+     two markers (fonts, sheet) from src/print/cheatsheet.ts and prints it with chromium. -->
+<title>Trapdoor cheat sheet</title>
+<style>
+/*@fonts*/
+
+/* Paper, not the stage: light ground, dark ink, gold reduced to a deeper accent that prints,
+   warm red only on trap labels. Sizes in pt/mm because this is a page, not a screen. */
+:root {
+  --paper: #ffffff;
+  --paper-warm: #f8f4ec;
+  --ink: #1a1715;
+  --ink-2: #4a423b;
+  --ink-3: #7d7268;
+  --rule: #e4dccf;
+  --gold: #a87b2c;
+  --gold-soft: #ead9b4;
+  --trap: #b3362c;
+  --trap-soft: #f6e4e1;
+  --sans: 'Geist Sans', 'Geist', sans-serif;
+  /* Geist has no chess figurines; the Trapdoor Figurine face (U+2654–265F only) supplies them. */
+  --mono: 'Geist Mono', 'Trapdoor Figurine', monospace;
+  --moves: 'Geist Sans', 'Trapdoor Figurine', sans-serif;
+}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--paper); }
+body {
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 9.6pt;
+  line-height: 1.45;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  font-kerning: normal;
+  text-rendering: geometricPrecision;
+}
+p, h1, h2, h3, ol, ul, figure { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+
+.sheet {
+  width: 210mm;
+  height: 297mm;
+  padding: 13mm 15mm 10mm;
+  display: flex;
+  flex-direction: column;
+  gap: 5.6mm;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ---------- header ---------- */
+.head__brand {
+  display: flex;
+  align-items: center;
+  gap: 2.4mm;
+  font-family: var(--mono);
+  font-size: 7.4pt;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--ink);
+  padding-bottom: 3mm;
+  border-bottom: 0.6pt solid var(--gold);
+}
+.mark {
+  width: 3.6mm;
+  height: 3.6mm;
+  border-radius: 0.9mm;
+  background: linear-gradient(135deg, #e2bd6f, var(--gold));
+}
+.head__kind {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-weight: 500;
+  letter-spacing: 0.18em;
+}
+.head__name {
+  margin-top: 4.6mm;
+  font-size: 30pt;
+  line-height: 1.04;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.head__meta {
+  margin-top: 2.6mm;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1.8mm;
+  font-family: var(--mono);
+  font-size: 7.8pt;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.eco { color: var(--gold); font-weight: 600; }
+.dot { color: var(--ink-3); }
+.unsound {
+  color: var(--ink);
+  border: 0.6pt solid var(--ink-3);
+  border-radius: 99px;
+  padding: 0.2mm 1.8mm;
+  letter-spacing: 0.1em;
+}
+.honesty {
+  margin-top: 3.4mm;
+  padding: 2.6mm 3.4mm;
+  background: var(--paper-warm);
+  border-left: 1.4pt solid var(--gold);
+  border-radius: 0 1.4mm 1.4mm 0;
+  font-size: 8.8pt;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.honesty strong { color: var(--ink); font-weight: 600; }
+
+/* ---------- section labels ---------- */
+.label {
+  display: flex;
+  align-items: baseline;
+  gap: 2.4mm;
+  font-family: var(--mono);
+  font-size: 7.2pt;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 2.6mm;
+}
+.label::after {
+  content: '';
+  flex: 1;
+  height: 0;
+  border-top: 0.5pt solid var(--rule);
+  transform: translateY(-0.9mm);
+}
+.label__count { color: var(--ink-3); font-weight: 500; letter-spacing: 0.14em; }
+
+/* ---------- main line ---------- */
+.mainline {
+  columns: 3;
+  column-gap: 7mm;
+  column-rule: 0.5pt solid var(--rule);
+  font-family: var(--moves);
+  font-size: 10.2pt;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.mainline li {
+  display: grid;
+  grid-template-columns: 6.2mm 1fr 1fr;
+  align-items: baseline;
+  padding: 0.7mm 0;
+  border-bottom: 0.4pt solid #f0ebe2;
+  break-inside: avoid;
+}
+.mainline .mn {
+  font-family: var(--mono);
+  font-size: 7.6pt;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+/* ---------- plan ---------- */
+.ideas { display: grid; gap: 2.2mm; }
+.ideas li {
+  display: grid;
+  grid-template-columns: 22mm 1fr;
+  align-items: baseline;
+  gap: 3mm;
+  font-size: 10pt;
+  line-height: 1.45;
+}
+.idea__move {
+  font-family: var(--moves);
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.idea__text { color: var(--ink-2); }
+
+/* ---------- traps ---------- */
+.traps { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; row-gap: 0; align-content: start; }
+.traps > .label { grid-column: 1 / -1; }
+.trap { display: flex; flex-direction: column; gap: 3.2mm; }
+.trap__board { width: 100%; }
+.dg { display: block; width: 100%; height: auto; }
+.dg-coord {
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.26px;
+  font-weight: 500;
+  fill: #cfc5b8;
+}
+.trap__kicker { line-height: 1; }
+.trap__tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 6.8pt;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--trap);
+}
+.trap__name {
+  margin-top: -1.4mm;
+  font-size: 14pt;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+.trap__punch {
+  display: flex;
+  align-items: baseline;
+  gap: 2.4mm;
+}
+.trap__punch-label {
+  font-family: var(--mono);
+  font-size: 6.8pt;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.trap__punch-move {
+  font-family: var(--moves);
+  font-size: 13pt;
+  font-weight: 600;
+  color: var(--ink);
+  border-bottom: 1.4pt solid var(--gold);
+  line-height: 1.2;
+}
+.trap__caption { font-size: 9.6pt; line-height: 1.5; color: var(--ink); }
+.trap__line {
+  font-family: var(--moves);
+  font-size: 8.4pt;
+  line-height: 1.6;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.trap__line > span { white-space: nowrap; } /* never split "O-O" or a move from its number */
+.trap__line .mn { font-family: var(--mono); font-size: 7pt; color: var(--ink-3); margin-right: 0.6mm; }
+.trap__line .blunder { color: var(--trap); font-weight: 600; }
+.trap__line .punch { color: var(--ink); font-weight: 600; box-shadow: inset 0 -1.2pt 0 var(--gold); }
+
+/* One trap: the board on the left, the story on the right. */
+.sheet--one-trap .traps { grid-template-columns: 92mm 1fr; }
+.sheet--one-trap .trap { display: contents; }
+.sheet--one-trap .trap__body { display: flex; flex-direction: column; gap: 3.2mm; padding-top: 1mm; }
+.sheet--one-trap .trap__name { font-size: 17pt; }
+.sheet--one-trap .trap__caption { font-size: 10.4pt; }
+.trap__body { display: flex; flex-direction: column; gap: 2.6mm; }
+
+/* Figurines (DejaVu via the Trapdoor Figurine face): trim the glyph's wide side bearing. */
+.fg { margin-right: -0.08em; }
+
+/* ---------- notes: the room left above the footer, ruled for the reader's own notes ---------- */
+.notes { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.notes .label { margin-bottom: 0; }
+.notes__lines {
+  flex: 1;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(8mm - 0.5pt), var(--rule) calc(8mm - 0.5pt), var(--rule) 8mm);
+  background-size: 100% 8mm;
+  background-position: 0 0;
+}
+
+/* ---------- footer ---------- */
+.foot {
+  margin-top: auto;
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 4mm;
+  padding-top: 2.6mm;
+  border-top: 0.5pt solid var(--rule);
+  font-size: 6.6pt;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+.foot__brand {
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+<!--@sheet-->
+</body>
+</html>

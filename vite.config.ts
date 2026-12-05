@@ -39,12 +39,17 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{html,js,css,woff,woff2,svg,png,glb,webmanifest}'],
+        // Not part of the offline app: the share image and the printable cheat sheets
+        // (11 PDFs, fetched only when someone opens one).
+        globIgnores: ['**/node_modules/**', 'og.png', 'print/**'],
         // The lazy three.js chunk is ~750 kB; precache it so the 3D board works offline.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // Explicit: the plugin only implies these for injectRegister 'auto'.
         skipWaiting: true,
         clientsClaim: true,
         navigateFallback: 'index.html',
+        // Opening a cheat sheet is a navigation too: let it reach the network, not the app shell.
+        navigateFallbackDenylist: [/\/print\//, /\.pdf$/],
         cleanupOutdatedCaches: true,
       },
     }),

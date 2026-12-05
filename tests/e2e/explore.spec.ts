@@ -52,3 +52,13 @@ test('a sideways drag across the board steps forward, then back', async ({ page 
   await drag(box.x + box.width * 0.2, box.x + box.width * 0.8);
   await expect(page.locator('.explore')).toHaveAttribute('data-n', '0');
 });
+
+test('the print link opens the opening’s cheat sheet PDF in a new tab', async ({ page, request }) => {
+  const link = page.getByRole('link', { name: /Print cheat sheet/ });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('href', './print/cheatsheets/italian.pdf');
+  await expect(link).toHaveAttribute('target', '_blank');
+  const res = await request.get('/print/cheatsheets/italian.pdf');
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toContain('application/pdf');
+});

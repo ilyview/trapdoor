@@ -29,4 +29,17 @@ The site appears at `https://<owner>.github.io/<repo>/` (for the name above: `ht
 
 CI runs `npm test` and `npm run build` only. Run `npm run test:e2e` locally before pushing.
 
-Interim icons live in `public/icons/` and are rendered by `node scripts/gen-icons.mjs`; replace them with the final art.
+## Brand assets and cheat sheets
+
+- Icons and the share image come from the Canva masters in `design/brand/` (`icon-master.png`, `og-master.png`).
+  `npm run icons` resizes them into `public/icons/*`, `public/favicon.ico` and `public/og.png`.
+- The A4 cheat sheets are rendered from the opening data with `npm run sheets` into
+  `public/print/cheatsheets/<openingId>.pdf` (Explore links to them). Re-run it after changing an opening.
+  The PDFs and `og.png` are deployed but not precached by the service worker.
+
+## TODO before sharing links
+
+- [ ] **Absolute `og:image`.** Link previews (Facebook, Slack, X, iMessage…) ignore relative image URLs. Once the
+  Pages URL is known, change the tag in `index.html` from `./og.png` to the absolute URL, following the pattern
+  `https://<owner>.github.io/<repo>/og.png` (for the repo name above: `https://<owner>.github.io/trapdoor/og.png`).
+  Add `<meta property="og:url" content="https://<owner>.github.io/<repo>/" />` at the same time.
