@@ -37,7 +37,11 @@ describe('pwa build', () => {
     expect(precached.some((u) => /^assets\/three\.module-.+\.js$/.test(u))).toBe(true);
     expect(precached.some((u) => u.endsWith('.css'))).toBe(true);
     expect(precached.some((u) => u.endsWith('.woff2'))).toBe(true);
-    expect(sw).toContain('index.html'); // navigateFallback
+    expect(sw).toMatch(/skipWaiting/);
+    expect(sw).toMatch(/clientsClaim|\.claim\(\)/);
+    // navigateFallback: a NavigationRoute served from the precached index.html
+    expect(sw).toMatch(/NavigationRoute/);
+    expect(sw).toMatch(/createHandlerBoundToURL\(["']index\.html["']\)/);
   });
 
   it('emits a manifest with the name, 192 and 512 icons and standalone display', () => {

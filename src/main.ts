@@ -8,6 +8,7 @@ import '@fontsource/geist-mono/600.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import type { AppContext } from './app/context';
+import { registerServiceWorker } from './app/pwa';
 import { startRouter } from './app/router';
 import { createShell } from './app/shell';
 import { ALL_OPENINGS } from './data/openings';
@@ -49,4 +50,5 @@ if (app) {
     traps: traps.mount,
   });
   startRouter((r) => shell.show(r));
+  registerServiceWorker();
 }

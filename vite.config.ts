@@ -19,7 +19,7 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      injectRegister: false, // registered from src/app/pwa.ts via virtual:pwa-register,
       // The manifest lives here (not public/) so it is emitted and linked in one place.
       manifest: {
         name: 'Trapdoor',
@@ -41,6 +41,9 @@ export default defineConfig({
         globPatterns: ['**/*.{html,js,css,woff,woff2,svg,png,glb,webmanifest}'],
         // The lazy three.js chunk is ~750 kB; precache it so the 3D board works offline.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // Explicit: the plugin only implies these for injectRegister 'auto'.
+        skipWaiting: true,
+        clientsClaim: true,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },
