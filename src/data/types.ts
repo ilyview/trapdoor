@@ -22,7 +22,10 @@ export interface Line {
   name: string;
   branchPly: number;
   moves: Ply[];
+  /** The "if they don't play along" line: the opponent avoids the move the opening needs. One per opening. */
   deviation?: boolean;
+  /** The opponent's strongest answer to an unsound gambit (chip kicker "Best defence"). */
+  bestDefence?: boolean;
 }
 
 /** Trap moves are SAN plies from the initial position. */

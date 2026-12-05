@@ -138,6 +138,72 @@ describe('opening data', () => {
     expect(ALL_OPENINGS.filter((o) => o.side === 'black').length).toBe(5);
   });
 
+  /** Every sideline id, deviation line first: catches a line dropped or renamed by accident. */
+  const EXPECTED_SIDELINES: Record<string, string[]> = {
+    'accelerated-london': ['no-d5', 'early-c5', 'early-qb6'],
+    italian: ['two-knights', 'queenside-b4', 'early-a6'],
+    evans: ['declined', 'greedy-dxc3'],
+    'ruy-lopez': ['berlin', 'open'],
+    halloween: ['no-nf6', 'best-defence', 'bb4-counter'],
+    bertin: ['g5', 'early-nf6'],
+    latvian: ['no-nf3', 'best-defence', 'takes-f5'],
+    'caro-kann': ['advance', 'exchange', 'two-knights'],
+    najdorf: ['alapin', 'bb5-check', 'quiet-be2'],
+    albin: ['no-c4', 'takes-d5', 'knight-d2'],
+    'kings-indian': ['london', 'samisch', 'queen-trade'],
+  };
+
+  it('has exactly the expected sidelines, the deviation line first', () => {
+    expect(Object.keys(EXPECTED_SIDELINES).sort()).toEqual([...EXPECTED_IDS].sort());
+    for (const o of ALL_OPENINGS) {
+      expect(o.sidelines.map((s) => s.id), o.id).toEqual(EXPECTED_SIDELINES[o.id]);
+      expect(o.sidelines[0].deviation, o.id).toBe(true);
+    }
+  });
+
+  /**
+   * The spec's "if they don't play along" line starts at the move the opening depends on:
+   * the opponent plays something else there. `tsv` is the deepest Lichess ECO row the
+   * line runs through (prefix match), so the branch is a real, named opening.
+   */
+  const ENTRY_DEVIATIONS: Record<string, { id: string; branchPly: number; first: string; eco: string; tsv: string }> = {
+    halloween: { id: 'no-nf6', branchPly: 5, first: 'Bc5', eco: 'C46', tsv: 'Three Knights Opening' },
+    latvian: { id: 'no-nf3', branchPly: 2, first: 'Bc4', eco: 'C24', tsv: "Bishop's Opening: Paulsen Defense" },
+    albin: { id: 'no-c4', branchPly: 2, first: 'Nf3', eco: 'D02', tsv: "Queen's Pawn Game: London System" },
+    'accelerated-london': { id: 'no-d5', branchPly: 1, first: 'Nf6', eco: 'A45', tsv: 'Indian Defense: Accelerated London System' },
+  };
+
+  describe.each(Object.entries(ENTRY_DEVIATIONS))('%s: the deviation line starts at the entry move', (id, want) => {
+    const o = ALL_OPENINGS.find((x) => x.id === id)!;
+    const dev = o.sidelines.find((s) => s.deviation)!;
+
+    it('branches where the opponent avoids the move the opening needs', () => {
+      expect(dev.id).toBe(want.id);
+      expect(dev.branchPly).toBe(want.branchPly);
+      expect(dev.moves[0].san).toBe(want.first);
+      expect(dev.moves[0].san).not.toBe(o.main.moves[want.branchPly].san);
+      // The opponent makes the deviating move, so it is not the player's ply.
+      const playerParity = o.side === 'white' ? 0 : 1;
+      expect(want.branchPly % 2).not.toBe(playerParity);
+    });
+
+    it('runs through a named Lichess ECO row', () => {
+      const line = expandLine(o, dev.id).map((p) => p.san);
+      const rows = eco.filter((r) => r.san.length <= line.length && r.san.every((s, i) => s === line[i]));
+      const deepest = rows.reduce((a, b) => (b.san.length > a.san.length ? b : a));
+      expect(deepest.san.length).toBeGreaterThanOrEqual(want.branchPly);
+      expect({ eco: deepest.eco, name: deepest.name }).toEqual({ eco: want.eco, name: want.tsv });
+    });
+  });
+
+  it('marks the honest "Best defence" lines of the unsound gambits, and only those', () => {
+    for (const o of ALL_OPENINGS) {
+      const best = o.sidelines.filter((s) => s.bestDefence);
+      expect(best.map((s) => s.id), o.id).toEqual(o.id === 'halloween' || o.id === 'latvian' ? ['best-defence'] : []);
+      for (const s of best) expect(s.deviation, `${o.id}/${s.id}`).not.toBe(true);
+    }
+  });
+
   it('flags honesty and advanced openings', () => {
     const by = (id: string) => ALL_OPENINGS.find((o) => o.id === id);
     for (const id of ['halloween', 'latvian']) {

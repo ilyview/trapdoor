@@ -51,10 +51,33 @@ export const acceleratedLondon: Opening = {
   },
   sidelines: [
     {
+      id: 'no-d5',
+      name: 'Black avoids d5: 1...Nf6',
+      branchPly: 1,
+      deviation: true,
+      moves: [
+        m('Nf6', 'Black develops the knight first instead of meeting your pawn with the d-pawn.'),
+        m('Bf4', 'Play your setup anyway: the bishop comes out before your e-pawn locks it in.', [
+          { from: 'c1', to: 'f4', tone: 'move' },
+        ]),
+        m('g6', 'Black plans to put the bishop on g7, a setup called the King’s Indian.'),
+        m('e3', 'Support d4 and open the way for your light bishop.'),
+        m('Bg7', 'Black puts the bishop on the long diagonal that points at your queenside.'),
+        m('Nf3', 'Develop the knight and guard d4 again.'),
+        m('O-O', 'Black castles early.'),
+        m('Be2', 'Develop the bishop to a safe square and get ready to castle.'),
+        m('d6', 'Black gets ready to push the e-pawn and fight for the center.'),
+        m('h3', 'Make a safe retreat square on h2 for your bishop, so it can stay on its strong diagonal.', [
+          { from: 'f4', to: 'h2', tone: 'plan' },
+        ]),
+        m('Nbd7', 'Black develops the knight and backs up that e-pawn push.'),
+        m('O-O', 'Castle, and your solid setup is complete with every piece ready.'),
+      ],
+    },
+    {
       id: 'early-c5',
       name: 'Early strike: 2...c5',
       branchPly: 3,
-      deviation: true,
       moves: [
         m('c5', 'Black hits the center at once instead of developing a knight.'),
         m('e3', 'Calmly support d4 and open the bishop on f1.'),
@@ -83,22 +106,6 @@ export const acceleratedLondon: Opening = {
         m('Ngf3', 'Bring out the last knight to guard d4 and e5.'),
         m('Be7', 'Black develops the bishop to a quiet square.'),
         m('Be2', 'Develop the bishop and get ready to castle.'),
-      ],
-    },
-    {
-      id: 'trade-on-g3',
-      name: 'Black trades on g3',
-      branchPly: 13,
-      moves: [
-        m('Bxg3', 'Black trades bishops right away instead of castling.'),
-        m('hxg3', 'Take back toward the center, which opens the h-pawn column for your rook on h1.'),
-        m('Qc7', 'Black eyes your g3 pawn and the e5 square.'),
-        m('Bd3', 'Develop the bishop so you can castle, and point it at h7.'),
-        m('e5', 'Black strikes in the center to free the position.'),
-        m('dxe5', 'Take the pawn so Black has to spend a move winning it back.'),
-        m('Nxe5', 'Black takes back with the knight.'),
-        m('Nxe5', 'Trade knights to keep things simple.'),
-        m('Qxe5', 'Black takes back with the queen, and the game is level and open.'),
       ],
     },
   ],

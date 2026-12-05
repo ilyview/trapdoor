@@ -52,10 +52,37 @@ export const halloween: Opening = {
   },
   sidelines: [
     {
+      id: 'no-nf6',
+      name: 'Black skips Nf6: 3...Bc5',
+      branchPly: 5,
+      deviation: true,
+      moves: [
+        m('Bc5', 'Black brings the bishop out instead of the knight, so there is no knight on f6 and no gambit.'),
+        m('Nxe5', 'Take on e5 anyway: this time it is a trick, not a sacrifice, because a pawn fork wins the piece back.', [
+          { from: 'f3', to: 'e5', tone: 'move' },
+        ]),
+        m('Nxe5', 'Black takes your knight.'),
+        m('d4', 'Fork: your pawn attacks the bishop and the knight at once, so you win your piece back.', [
+          { from: 'd4', to: 'c5', tone: 'threat' },
+          { from: 'd4', to: 'e5', tone: 'threat' },
+        ]),
+        m('Bd6', 'Black saves the bishop and gives up the knight.'),
+        m('dxe5', 'Take the knight, and you are a pawn up for now.'),
+        m('Bxe5', 'Black takes the pawn back, so the material is level.'),
+        m('Bd3', 'Develop the bishop toward the Black king and get ready to castle.'),
+        m('Nf6', 'Black develops the knight and gets ready to castle too.'),
+        m('O-O', 'Castle so your king is safe and your rook stands behind the f-pawn you push next.'),
+        m('O-O', 'Black castles as well.'),
+        m('f4', 'Kick the bishop with your f-pawn and grab space in front of the Black king.', [
+          { from: 'f4', to: 'e5', tone: 'threat' },
+        ]),
+      ],
+    },
+    {
       id: 'best-defence',
       name: 'Best defence: 5...Ng6 (Black is better)',
       branchPly: 9,
-      deviation: true,
+      bestDefence: true,
       moves: [
         m('Ng6', 'The strongest reply: the knight hides on g6, where your pawns cannot kick it quickly.'),
         m('e5', 'Kick the other knight back home.'),

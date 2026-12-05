@@ -48,10 +48,37 @@ export const albin: Opening = {
   },
   sidelines: [
     {
+      id: 'no-c4',
+      name: 'White avoids c4: 2.Nf3',
+      branchPly: 2,
+      deviation: true,
+      moves: [
+        m('Nf3', 'White develops the knight instead of playing c4, and the knight guards e5, so your pawn offer is off.'),
+        m('Nf6', 'Develop your knight and keep a firm hold on the center.'),
+        m('Bf4', 'White brings the bishop out: this is the London setup, very common at club level.'),
+        m('c5', 'Hit the d4 pawn from the side, the most active answer to this setup.', [
+          { from: 'c5', to: 'd4', tone: 'threat' },
+        ]),
+        m('e3', 'White supports d4 with another pawn.'),
+        m('Nc6', 'Develop the knight and add a second attacker on d4.'),
+        m('c3', 'White props up d4 again to keep the center solid.'),
+        m('Qb6', 'Bring the queen to b6, where it hits the b2 pawn that the White bishop no longer guards.', [
+          { from: 'b6', to: 'b2', tone: 'threat' },
+        ]),
+        m('Qb3', 'White offers a queen trade to protect b2.'),
+        m('c4', 'Push your pawn to c4 to kick the queen and grab space on the queenside.', [
+          { from: 'c4', to: 'b3', tone: 'threat' },
+        ]),
+        m('Qc2', 'The White queen steps back to c2.'),
+        m('Bf5', 'Develop the bishop and attack the queen on c2 at the same time.', [
+          { from: 'f5', to: 'c2', tone: 'threat' },
+        ]),
+      ],
+    },
+    {
       id: 'takes-d5',
       name: 'White takes on d5: 3.cxd5',
       branchPly: 4,
-      deviation: true,
       moves: [
         m('cxd5', 'White takes your d-pawn instead of the e-pawn.'),
         m('Qxd5', 'Take back with the queen, which is safe in the center for now.'),
@@ -67,23 +94,6 @@ export const albin: Opening = {
         m('Qxd4', 'Grab the d4 pawn, which nothing guards any more.'),
         m('e3', 'White kicks your queen and opens a path for the bishop.'),
         m('Qd6', 'Step back to d6, where the queen is safe and guards your bishop on b4.'),
-      ],
-    },
-    {
-      id: 'spassky-e4',
-      name: 'Big center: 4.e4',
-      branchPly: 6,
-      moves: [
-        m('e4', 'White grabs the center and leaves your d4 pawn alone.'),
-        m('Nc6', 'Develop and attack the e5 pawn.'),
-        m('f4', 'White defends e5 with another pawn.'),
-        m('f6', 'Hit e5 again to break up the White pawns in the center.', [{ from: 'f6', to: 'e5', tone: 'threat' }]),
-        m('Nf3', 'White develops and defends e5 again.'),
-        m('fxe5', 'Take the pawn back, so the material is level again.'),
-        m('Bd3', 'White develops the bishop and gets ready to castle.'),
-        m('Bg4', 'Develop the bishop and attack the knight that guards e5.', [
-          { from: 'g4', to: 'f3', tone: 'threat' },
-        ]),
       ],
     },
     {

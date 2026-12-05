@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { expandLine, fenAfter } from '../../src/data/expand';
+import { ALL_OPENINGS } from '../../src/data/openings';
 import { lineLabel, moveLabel, mount, openingFamily, trapMarks } from '../../src/screens/explore';
 import { makeCtx } from '../helpers/ctx';
 
@@ -205,6 +206,21 @@ describe('explore lines', () => {
     expect(drillHref(el)).toBe('#/drill/italian/main');
     // Opened straight from a sideline route.
     expect(drillHref(mountExplore('albin', 'takes-d5').el)).toBe('#/drill/albin/takes-d5');
+  });
+
+  it('labels the gambits’ honest line “Best defence”, not “If they don’t play along” (I5)', () => {
+    for (const [id, deviation] of [['halloween', 'no-nf6'], ['latvian', 'no-nf3']]) {
+      const { el, un } = mountExplore(id);
+      const kickerOf = (lineId: string) => {
+        const o = ALL_OPENINGS.find((x) => x.id === id)!;
+        const name = o.sidelines.find((l) => l.id === lineId)!.name;
+        const chip = [...el.querySelectorAll('.linechip')].find((c) => c.querySelector('.linechip__name')!.textContent === name)!;
+        return chip.querySelector('.linechip__kicker')?.textContent;
+      };
+      expect(kickerOf('best-defence')).toBe('Best defence');
+      expect(kickerOf(deviation)).toBe('If they don’t play along');
+      un();
+    }
   });
 
   it('follows a link back to an opening the shell thinks it is already showing', () => {

@@ -58,10 +58,34 @@ export const latvian: Opening = {
   },
   sidelines: [
     {
+      id: 'no-nf3',
+      name: 'White avoids Nf3: 2.Bc4',
+      branchPly: 2,
+      deviation: true,
+      moves: [
+        m('Bc4', 'White brings the bishop out instead of the knight, and now pushing your f-pawn would only open lines to your own king.'),
+        m('Nf6', 'Develop the knight and hit the e4 pawn, so White has to spend a move guarding it.', [
+          { from: 'f6', to: 'e4', tone: 'threat' },
+        ]),
+        m('d3', 'White guards e4 with a pawn.'),
+        m('c6', 'Get ready to push your d-pawn, so two of your pawns hold the center.'),
+        m('Nf3', 'White develops the knight and attacks your e5 pawn.'),
+        m('d5', 'Push your pawn to d5, which hits the bishop and grabs the center.', [
+          { from: 'd5', to: 'c4', tone: 'threat' },
+        ]),
+        m('Bb3', 'White pulls the bishop back to safety.'),
+        m('Bd6', 'Develop the bishop where it guards your e5 pawn.'),
+        m('Nc3', 'White develops and adds pressure on your d5 pawn.'),
+        m('O-O', 'Castle your king to safety before the center opens.'),
+        m('O-O', 'White castles too.'),
+        m('dxe4', 'Trade pawns on e4 to open lines for your pieces, and the game is level.'),
+      ],
+    },
+    {
       id: 'best-defence',
       name: 'Best defence: 4.Nc4 (White is better)',
       branchPly: 6,
-      deviation: true,
+      bestDefence: true,
       moves: [
         m('Nc4', 'The line many opening books recommend for White: the knight steps back before you can kick it.'),
         m('fxe4', 'Take the e4 pawn, so the material is level again.'),

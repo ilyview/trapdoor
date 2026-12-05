@@ -329,7 +329,7 @@ export function createLineView(o: Opening, first: Line, ctx: AppContext, opts: L
       add(
         s.branchPly - 1,
         chip(s.name, () => switchLine(s), {
-          kicker: s.deviation ? 'If they don’t play along' : undefined,
+          kicker: s.deviation ? 'If they don’t play along' : s.bestDefence ? 'Best defence' : undefined,
         }),
       );
     }
