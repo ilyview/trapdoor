@@ -70,8 +70,9 @@ export const albin: Opening = {
           { from: 'c4', to: 'b3', tone: 'threat' },
         ]),
         m('Qc2', 'The White queen steps back to c2.'),
-        m('Bf5', 'Develop the bishop and attack the queen on c2 at the same time.', [
+        m('Bf5', 'Develop the bishop with a hit on the queen; if Qxf5, then Qxb2 hits the rook in the corner and wins it back with interest.', [
           { from: 'f5', to: 'c2', tone: 'threat' },
+          { from: 'b6', to: 'b2', tone: 'threat' },
         ]),
       ],
     },
