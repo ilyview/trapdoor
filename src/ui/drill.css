@@ -9,13 +9,15 @@
   /* Phone: the tallest board that still leaves the head, progress, prompt and buttons
      inside the first screen. */
   --drill-reserve: 360px;
-  --drill-fit: max(260px, calc(100dvh - var(--tabbar-height, 64px) - env(safe-area-inset-bottom) - var(--drill-reserve)));
+  --drill-fit: max(200px, calc(100dvh - var(--tabbar-height, 64px) - env(safe-area-inset-bottom) - var(--drill-reserve)));
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   width: 100%;
   min-width: 0;
-  max-width: min(560px, var(--drill-fit));
+  /* The column follows the board, but never narrower than a phone's width: on a short
+     screen only the board shrinks, and the text and buttons keep the full width. */
+  max-width: min(560px, max(var(--drill-fit), 340px));
   margin: 0 auto;
 }
 
@@ -103,7 +105,7 @@
 }
 
 /* ---------- board ---------- */
-.drill__board { width: 100%; }
+.drill__board { width: min(100%, var(--drill-fit)); align-self: center; }
 
 /* ---------- the prompt ---------- */
 .drill__teach {
@@ -202,12 +204,16 @@
     transparent 70%
   );
   transform: translateX(-110%);
-  animation: drill-sweep 1600ms var(--motion-spotlight-ease) 360ms both;
   pointer-events: none;
 }
 
-/* The grade itself catches the light once. */
-.drill--mastered .drill__move {
+/* The review that first crosses into mastery gets one sweep of light over the pill... */
+.drill--mastered-first .drill__mastered::after {
+  animation: drill-sweep 1600ms var(--motion-spotlight-ease) 360ms both;
+}
+
+/* ...and the grade itself catches the light once. */
+.drill--mastered-first .drill__move {
   background: linear-gradient(
       100deg,
       var(--color-accent-gold) 35%,
@@ -232,8 +238,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drill__mastered::after { animation: none; opacity: 0; }
-  .drill--mastered .drill__move { animation: none; background: none; color: var(--color-accent-gold); }
+  .drill--mastered-first .drill__mastered::after { animation: none; opacity: 0; }
+  .drill--mastered-first .drill__move { animation: none; background: none; color: var(--color-accent-gold); }
 }
 
 /* ---------- buttons ---------- */
@@ -435,6 +441,43 @@
     padding: var(--space-1) var(--explore-bleed);
     scroll-padding-inline: var(--explore-bleed);
   }
+}
+
+/* ---------- short phones (360×640, 375×667): everything still in the first screen ---------- */
+@media (max-width: 1023.98px) and (max-height: 760px) {
+  .drill {
+    --drill-reserve: 274px;
+    gap: var(--space-2);
+  }
+
+  .explore__head.drill__head { padding-top: var(--space-1); }
+  .drill__head .explore__picker { min-height: 40px; padding-block: var(--space-1); }
+
+  .drill__progress { gap: var(--space-1); }
+
+  .drill__teach { margin-top: var(--space-1); gap: var(--space-1); }
+
+  .drill__move {
+    font-size: var(--type-title-size);
+    line-height: var(--type-title-line);
+  }
+
+  .drill__text {
+    font-size: var(--type-small-size);
+    line-height: var(--type-small-line);
+  }
+
+  /* Only the latest ply in the recap. */
+  .drill__note:not(:last-child) { display: none; }
+  /* The mastered pill takes the recap's line. */
+  .drill--mastered .drill__notes { display: none; }
+
+  .drill__nav {
+    margin-top: 0;
+    padding-block: var(--space-1) var(--space-2);
+  }
+
+  .drill__nav .btn { min-height: 48px; padding-block: var(--space-2); }
 }
 
 /* ---------- desktop: Explore's three zones ---------- */

@@ -286,7 +286,8 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   let marks = new Map<number, 'hinted' | 'revealed'>();
   let teachState: Teach = { kicker: '', move: { rest: '' }, text: '' };
   let session = 1;
-  let result: { grade: Grade; card: Card | null; mastered: boolean } | null = null;
+  /** `mastered`: the new interval is at least 21 days; `firstMastered`: this review crossed that line. */
+  let result: { grade: Grade; card: Card | null; mastered: boolean; firstMastered: boolean } | null = null;
 
   const timers = new Set<number>();
   const wait = (ms: number) =>
@@ -424,6 +425,7 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     root.dataset.phase = phase;
     root.classList.toggle('drill--lights-out', phase === 'play' && !busy && (state?.misses ?? 0) > 0);
     root.classList.toggle('drill--mastered', phase === 'result' && !!result?.mastered);
+    root.classList.toggle('drill--mastered-first', phase === 'result' && !!result?.firstMastered);
     renderProgress();
     renderList();
     renderTeach();
@@ -620,15 +622,17 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     const now = ctx.now();
     let card: Card | null = null;
     let isMastered = false;
+    let firstMastered = false;
     if (!target.trap) {
       const id = cardId(target.opening.id, target.lineId);
       const prev = ctx.state.cards[id];
       card = review(prev ?? newCard(id, now), grade, now);
       ctx.state.cards[id] = card;
-      isMastered = card.intervalDays >= MASTERED_DAYS && (prev?.intervalDays ?? 0) < MASTERED_DAYS;
+      isMastered = card.intervalDays >= MASTERED_DAYS;
+      firstMastered = isMastered && (prev?.intervalDays ?? 0) < MASTERED_DAYS;
       ctx.save();
     }
-    result = { grade, card, mastered: isMastered };
+    result = { grade, card, mastered: isMastered, firstMastered };
     const last = shown > 0 ? [noteFor(shown - 1)] : [];
     setTeach({
       kicker: target.trap ? 'Trap sprung' : 'Line complete',

@@ -154,6 +154,22 @@ describe('drill play', () => {
     expect(fen(el)).toBe(fenAfter(MAIN(), 2));
   });
 
+  it('the error flash on the tried square survives the lights going out', async () => {
+    // The board keeps flashes (error / ok) apart from the hint ring: setPosition clears
+    // flashes, so the drill restores first, then flashes, then lights the piece.
+    const { el } = mountDrill({ openingId: 'italian', lineId: 'main' });
+    await start(el);
+    tap(el, 'a2');
+    tap(el, 'a3');
+    const flash = el.querySelector('.tb-flash--error');
+    expect(flash?.getAttribute('data-square')).toBe('a3');
+    expect(ring(el)).toBe('e2');
+    // The flash paints above the dimmed board (same layer as the ring, after the dim).
+    const svg = el.querySelector('svg')!;
+    const order = [...svg.children];
+    expect(order.indexOf(el.querySelector('.tb-dim')!)).toBeLessThan(order.indexOf(flash!.parentElement!));
+  });
+
   it('a second wrong move reveals the answer and carries on', async () => {
     const { el } = mountDrill({ openingId: 'italian', lineId: 'main' });
     await start(el);
@@ -230,6 +246,19 @@ describe('drill results', () => {
     expect(ctx.state.cards['italian/main'].intervalDays).toBe(25);
     expect(el.querySelector<HTMLElement>('.drill__mastered')!.hidden).toBe(false);
     expect(el.querySelector('.drill--mastered')).not.toBeNull();
+    expect(el.querySelector('.drill--mastered-first')).not.toBeNull();
+  });
+
+  it('shows "Line mastered" (without the sweep) on a clean review of a 25-day card', async () => {
+    const ctx = makeCtx([card('italian', 'main', 0, 25)]);
+    const { el } = mountDrill({ openingId: 'italian', lineId: 'main' }, ctx);
+    await start(el);
+    await playLine(el, MAIN().map((p) => p.san), 'white');
+    expect(ctx.state.cards['italian/main'].intervalDays).toBeGreaterThanOrEqual(21);
+    expect(el.querySelector<HTMLElement>('.drill__mastered')!.hidden).toBe(false);
+    expect(el.querySelector('.drill--mastered')).not.toBeNull();
+    // The spotlight sweep belongs to the review that first crosses 21 days.
+    expect(el.querySelector('.drill--mastered-first')).toBeNull();
   });
 
   it('a trap drill accepts the knight underpromotion, writes no card and shows the caption', async () => {
