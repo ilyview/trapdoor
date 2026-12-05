@@ -20,7 +20,12 @@ function mountHome(ctx: ReturnType<typeof makeCtx>) {
 }
 
 const title = (el: HTMLElement) => el.querySelector('h1')!.textContent;
-const cta = (el: HTMLElement) => el.querySelector<HTMLAnchorElement>('.home__cta')!;
+const cta = (el: HTMLElement) => el.querySelector<HTMLAnchorElement>('.home__cta, .home__link')!;
+/** The gold buttons on the screen: there is exactly one. */
+const golds = (el: HTMLElement) =>
+  [...el.querySelectorAll<HTMLElement>('.btn--primary')].filter(
+    (b) => !b.hidden && !(b.closest('.explore--due') && b.classList.contains('explore__next')),
+  );
 
 describe('home due count', () => {
   it('leaves the Najdorf out of the due count unless advanced openings are included', () => {
@@ -74,6 +79,7 @@ describe('home actions and list', () => {
     const all = [first.main, ...first.sidelines].map((l) => card(first.id, l.id, 5));
     const el = mountHome(makeCtx(all));
     expect(cta(el).textContent).toContain('Explore this line');
+    expect(cta(el).classList.contains('home__link')).toBe(true);
     expect(cta(el).getAttribute('href')).toBe(`#/explore/${ctx.openings[1].id}`);
   });
 
@@ -128,7 +134,9 @@ describe('home: the up-next stage', () => {
     // The comp's panel: ECO label naming the line, the opening name (under Home's h1), Back / Next.
     expect(el.querySelector('.explore__label')!.textContent).toContain('Two Knights');
     expect(el.querySelector('h2.explore__title .explore__name')!.textContent).toBe('Italian Game');
-    expect(el.querySelector('.explore__panel .explore__next')!.classList.contains('btn--primary')).toBe(true);
+    // Something due: Start drill is the one gold action (Next move is outlined by .explore--due).
+    expect(stage(el).classList.contains('explore--due')).toBe(true);
+    expect(golds(el)).toEqual([el.querySelector('.home__cta')]);
     // The main action and the settings row sit at the panel's foot (the stage keeps only board and words).
     expect(el.querySelector('.explore__panel .home__cta')!.getAttribute('href')).toBe('#/drill');
     expect(el.querySelector('.explore__panel #include-advanced')).not.toBeNull();
@@ -142,6 +150,11 @@ describe('home: the up-next stage', () => {
     const el = mountHome(ctx);
     const o = ctx.openings[0];
     expect(stage(el).dataset.opening).toBe(o.id);
+    // Nothing due: Next move is the one gold action; Explore is a quiet link.
+    expect(stage(el).classList.contains('explore--due')).toBe(false);
+    expect(golds(el)).toEqual([el.querySelector('.explore__next')]);
+    expect(el.querySelector('.home__cta')).toBeNull();
+    expect(cta(el).classList.contains('home__link')).toBe(true);
     expect(cta(el).getAttribute('href')).toBe(`#/explore/${o.id}`);
     // The idea under the board is the opening's one-paragraph summary at the start.
     expect(el.querySelector('.explore__idea')!.textContent).toBe(o.summary);

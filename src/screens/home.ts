@@ -8,9 +8,9 @@ import { createLineView, findLine, type LineView } from './explore';
  * Home: the comp's stage for the up-next line (the most overdue line, or the next one
  * to learn), rendered by Explore's line view, so Next steps through it in place.
  * Desktop: the rail carries the due card, so the due line is the page's (visually
- * hidden) h1 and the main action sits under Back / Next in the line panel. Phone: the
- * board first, its idea, then the due line and the main action, which goes to Drill
- * when something is due and to Explore otherwise. The opening list is the sheet behind
+ * hidden) h1. Phone: the board first, its idea, then the due line. One gold action on
+ * both: Start drill when something is due (Next move is then outlined), else Next move,
+ * with a quiet link to the line in Explore. The opening list is the sheet behind
  * the opening pill; the advanced-openings switch is a small settings row at the foot.
  */
 export function mount(el: HTMLElement, _params: ScreenParams, ctx: AppContext): () => void {
@@ -52,14 +52,18 @@ export function mount(el: HTMLElement, _params: ScreenParams, ctx: AppContext): 
       ? h('p', { class: 'home__sub' }, `${aboutMinutes(s.minutes).replace(/^a/, 'A')} across ${listNames(s.openings.map((x) => x.name))}.`)
       : null;
     const arrow = () => h('span', { class: 'btn__arrow', 'aria-hidden': 'true' }, '→');
+    // One gold action per screen: Start drill when something is due (Next move then steps
+    // the preview quietly); otherwise Next move is the gold one and the full Explore view
+    // of the line is a quiet link.
     const action = t.due
       ? h('a', { class: 'btn btn--primary home__cta', href: '#/drill' }, 'Start drill', arrow())
-      : h('a', { class: 'btn btn--primary home__cta', href: `#/explore/${o.id}${line.id === o.main.id ? '' : `/${line.id}`}` }, 'Explore this line', arrow());
-    const due = h('section', { class: 'home__due', 'aria-labelledby': 'home-title' }, title, sub, action);
+      : h('a', { class: 'home__link', href: `#/explore/${o.id}${line.id === o.main.id ? '' : `/${line.id}`}` }, 'Explore this line', arrow());
+    const due = h('section', { class: 'home__due', 'aria-labelledby': 'home-title' }, title, sub);
 
     const focused = document.activeElement === toggle;
     view?.destroy();
-    view = createLineView(o, line, ctx, { variant: 'home', panelFoot: [due, settings] });
+    view = createLineView(o, line, ctx, { variant: 'home', panelFoot: [due, action, settings] });
+    view.root.classList.toggle('explore--due', t.due);
     root.replaceChildren(view.root);
     if (focused) toggle.focus({ preventScroll: true });
   }

@@ -1,8 +1,9 @@
 /* Home: Explore's line view of the up-next line (explore.css lays out the stage and
    the panel), plus the due line, the main action and the settings row.
    Phone (contract FIRST VIEWPORT): the board at full width, its idea, then the due
-   line and the main action. Desktop: the comp's three zones; the rail carries the due
-   card, so the due line is for screen readers and the action sits under Back / Next. */
+   line, then one gold action: Start drill when something is due, else Next move (with a
+   quiet link to Explore). Desktop: the comp's three zones; the rail carries the due
+   card, so the due line is for screen readers. */
 
 .home { width: 100%; min-width: 0; }
 
@@ -34,9 +35,35 @@
 .home__cta {
   width: 100%;
   min-height: 52px;
-  margin-top: var(--space-3);
   white-space: nowrap;
 }
+
+/* Nothing due: Next move is the gold action; the full Explore view is a quiet link. */
+.home__link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  font-weight: var(--type-body-strong-weight);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color var(--motion-micro-duration) var(--motion-micro-ease);
+}
+.home__link:hover { color: var(--color-text-primary); }
+.home__link .btn__arrow { transition: transform var(--motion-micro-duration) var(--motion-micro-ease); }
+.home__link:hover .btn__arrow { transform: translateX(2px); }
+
+/* Something due: Start drill is the gold action, so Next move only steps the preview. */
+.explore--due .explore__next {
+  background: transparent;
+  color: var(--color-text-primary);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+}
+.explore--due .explore__next:hover { background: var(--color-stage-2); }
 
 /* ---------- settings: one quiet row ---------- */
 .home__settings { min-width: 0; }
@@ -127,16 +154,26 @@
 
   /* Above the board's stage light, like Explore's own parts. */
   .explore--home .home__due,
+  .explore--home .home__cta,
+  .explore--home .home__link,
   .explore--home .explore__nav,
   .explore--home .home__settings { position: relative; z-index: 1; }
 
   .explore--home .home__due { order: 4; padding-inline: var(--space-2); margin-top: var(--space-1); }
   .explore--home .explore__ahead { order: 5; }
-  .explore--home .explore__nav { order: 6; }
-  .explore--home .explore__moves { order: 7; }
-  .explore--home .home__settings { order: 8; padding-inline: var(--space-2); }
+  /* Due: the due line, Start drill, then Back / Next. Nothing due: the due line, then
+     Back / Next with the gold Next. */
+  .explore--due .home__cta { order: 6; }
+  .explore--home .explore__nav { order: 7; }
+  /* Phone: Next move and the Explore tab already lead there; the link would only sit
+     at the fold. */
+  .explore--home .home__link { display: none; }
+  .explore--home .explore__moves { order: 9; }
+  .explore--home .home__settings { order: 10; padding-inline: var(--space-2); }
 
-  /* The main action is the gold one here; Back / Next step the preview in place below it. */
+  .explore--due .home__cta { width: auto; margin-inline: var(--space-2); }
+
+  /* Back / Next step the preview in place, in the flow (not pinned like Explore's). */
   .explore--home .explore__nav {
     position: static;
     margin: 0;
@@ -146,14 +183,6 @@
   }
 
   .explore--home .explore__nav .btn { min-height: 48px; }
-
-  .explore--home .explore__next {
-    background: transparent;
-    color: var(--color-text-primary);
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
-  }
-
-  .explore--home .explore__next:hover { background: var(--color-stage-2); }
 }
 
 @media (max-width: 1023.98px) and (max-height: 720px) {
@@ -163,7 +192,12 @@
     font-size: var(--type-small-size);
     line-height: var(--type-small-line);
   }
-  .explore--home .home__cta { margin-top: var(--space-2); min-height: 48px; }
+  .explore--home .home__cta { min-height: 48px; }
+  /* The minutes line gives way so Start drill stays above the tab bar (the heading
+     already says how many lines are due). */
+  .explore--home .home__sub { display: none; }
+  /* Breathing room under the gold action; what follows starts behind the tab bar's band. */
+  .explore--due .home__cta { margin-bottom: var(--space-2); }
 }
 
 /* ---------- desktop ---------- */
@@ -179,17 +213,10 @@
     white-space: nowrap;
   }
 
-  .explore--home .home__due { flex: none; }
-
-  .explore--home .home__cta {
-    margin-top: 0;
-    border-radius: var(--radius-lg);
-    background: transparent;
-    color: var(--color-text-primary);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-line-strong) 70%, transparent);
-  }
-
-  .explore--home .home__cta:hover { background: var(--color-stage-2); }
+  .explore--home .home__due,
+  .explore--home .home__cta,
+  .explore--home .home__link { flex: none; }
+  .explore--home .home__link { margin-top: calc(-1 * var(--space-2)); }
 
   .explore--home .home__settings { flex: none; margin-top: calc(-1 * var(--space-2)); }
 }
