@@ -7,6 +7,7 @@ import type { Arrow, Opening, Ply, Side, Trap } from '../data/types';
 import { expectedSan, hintSquare, pickLine, startDrill, submit, type DrillState, type SubmitResult } from '../drill/engine';
 import { cardId, dueCards, newCard, review, type Card, type Grade } from '../srs/schedule';
 import { h } from '../ui/dom';
+import { loadingPill, start3d } from '../ui/lazy3d';
 import '../ui/explore.css';
 import '../ui/drill.css';
 import { findLine, lineLabel, missing, moveLabel, openingFamily, reducedMotion, walk, type Walk } from './explore';
@@ -256,7 +257,7 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     h('div', { class: 'drill__seg', role: 'group', 'aria-label': 'Board' }, view2d, view3d),
     viewNote,
   );
-  const boardLoading = h('p', { class: 'drill__board-loading', role: 'status', hidden: true }, 'Setting up the 3D board…');
+  const boardLoading = loadingPill('drill__board-loading');
 
   const arrow = () => h('span', { class: 'btn__arrow', 'aria-hidden': 'true' }, '→');
   const exploreFirst = h('a', { class: 'btn btn--secondary drill__explore' }, 'Explore first');
@@ -376,12 +377,10 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     kind = '3d';
     renderView();
     boardLoading.hidden = false;
-    const slot = h('div', { class: 'drill__board3d drill__board3d--loading' });
-    boardHost.append(slot);
+    const { slot, ready } = start3d(boardHost, 'drill__board3d');
     slot3d = slot;
     try {
-      const { createThreeBoard } = await import('../board3d/three-board');
-      const b = await createThreeBoard(slot);
+      const b = await ready;
       if (my !== swapGen || unmounted) {
         b.destroy();
         return;
@@ -391,7 +390,6 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
       boardLoading.hidden = true;
     } catch (err) {
       if (slot3d === slot) slot3d = null;
-      slot.remove();
       if (my !== swapGen || unmounted) return;
       // 2D for this visit only: the saved choice stays '3d', so the next visit tries again
       // (a dropped connection should not undo the player's choice).

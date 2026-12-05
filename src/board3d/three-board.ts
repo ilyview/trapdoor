@@ -33,6 +33,11 @@ export { playSequence, type SequencePath, type SequenceOptions } from './sequenc
 
 export interface ThreeBoardView extends BoardView {
   camera: CameraApi;
+  /**
+   * Colour of the hint's light and ring: gold (Drill's hint), or trap red (the Gambit
+   * Room's punchline, where the beam falls on the square that springs the trap).
+   */
+  setAccent(tone: 'gold' | 'trap'): void;
   /** 'glb' normally; 'lathe' when the model failed to load and the simple pieces stand in. */
   readonly pieceSource: 'glb' | 'lathe';
 }
@@ -345,6 +350,8 @@ export async function createThreeBoard(host: HTMLElement): Promise<ThreeBoardVie
     capture: basic(C.warm, 0.6),
     ring: basic(C.gold, 0),
     ringGlow: basic(C.gold, 0),
+    /** The punchline square's red wash (Gambit Room accent only). */
+    trapWash: basic(C.trap, 0),
     cursor: basic(C.focus, 0.95),
     arrow: basic(C.warm, 0.93),
     threat: basic(C.threat, 0.93),
@@ -366,7 +373,8 @@ export async function createThreeBoard(host: HTMLElement): Promise<ThreeBoardVie
   const capGeo = flat(new THREE.RingGeometry(0.395 * SQUARE, 0.465 * SQUARE, 40));
   const targets = new THREE.Group();
   const ring = new THREE.Group();
-  ring.add(new THREE.Mesh(outline(0.96, 0.08, 0.06), mat.ringGlow), new THREE.Mesh(outline(0.92, 0.07, 0.045), mat.ring));
+  const trapWash = new THREE.Mesh(squareGeo, mat.trapWash);
+  ring.add(trapWash, new THREE.Mesh(outline(0.96, 0.08, 0.06), mat.ringGlow), new THREE.Mesh(outline(0.92, 0.07, 0.045), mat.ring));
   ring.visible = false;
   const cursorMesh = new THREE.Mesh(outline(0.93, 0.06, 0.06), mat.cursor);
   const flashLine = outline(0.92, 0.07, 0.06);
@@ -418,6 +426,7 @@ export async function createThreeBoard(host: HTMLElement): Promise<ThreeBoardVie
   let pose: Pose = presetPose('overview', 'white', 1, null);
   let camTween: { tween: Tween; to: Pose; resolve: () => void } | null = null;
   let dim = 0;
+  let accent: 'gold' | 'trap' = 'gold';
   let dimTween: Tween | null = null;
   let width = 1;
   let height = 1;
@@ -746,7 +755,8 @@ export async function createThreeBoard(host: HTMLElement): Promise<ThreeBoardVie
     scene.environmentIntensity = LIGHTS.env * up;
     beam.intensity = LIGHTS.hint * d;
     mat.ring.opacity = d;
-    mat.ringGlow.opacity = 0.22 * d;
+    mat.ringGlow.opacity = (accent === 'trap' ? 0.4 : 0.22) * d;
+    mat.trapWash.opacity = accent === 'trap' ? 0.24 * d : 0;
     mat.tint.opacity = Math.min(0.5, C.spot.alpha * 1.15) * (1 - d);
     invalidate();
   }
@@ -1284,6 +1294,16 @@ export async function createThreeBoard(host: HTMLElement): Promise<ThreeBoardVie
         if (kind === 'ok') hint = null;
       }
       updateLights();
+    },
+
+    setAccent(tone) {
+      if (tone === accent) return;
+      accent = tone;
+      const ringColour = tone === 'trap' ? C.threat : C.gold;
+      mat.ring.color.copy(ringColour.color);
+      mat.ringGlow.color.copy(tone === 'trap' ? C.trap.color : C.gold.color);
+      beam.color.copy(tone === 'trap' ? C.warm.color.clone().lerp(C.threat.color, 0.35) : C.warm.color);
+      applyDim(dim);
     },
 
     setOrientation(s) {

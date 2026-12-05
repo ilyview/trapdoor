@@ -1,0 +1,739 @@
+/* The Gambit Room. The gallery (cards of every trap, grouped by opening) and the
+   theatre: Explore's sibling (Figma 8:797 desktop, 9:1894 phone) with one Experience
+   moment, the punchline, where the stage goes dark and a red-rimmed beam falls on the
+   square that springs the trap. Shared pieces (label, title, move list, trap note,
+   buttons) use Explore's classes. Token colours only. */
+
+/* ====================================================================== gallery */
+
+.tgal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.tgal__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tgal__brand { display: none; }
+.tgal__label { color: var(--color-trap-text); }
+
+.tgal__title {
+  font-family: var(--type-headline-family);
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-line);
+  font-weight: var(--type-headline-weight);
+  letter-spacing: var(--type-headline-tracking);
+  outline: none;
+}
+
+.tgal__lede {
+  max-width: 34em;
+  font-family: var(--type-body-family);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.tgal__groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.tgroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  scroll-margin-top: var(--space-6);
+}
+
+.tgroup__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-1);
+  font: inherit;
+}
+
+.tgroup__name {
+  font-family: var(--type-row-family);
+  font-size: var(--type-row-size);
+  line-height: var(--type-row-line);
+  font-weight: var(--type-body-strong-weight);
+  color: var(--color-text-primary);
+}
+
+.tgroup__meta {
+  flex: none;
+  font-family: var(--type-label-family);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  letter-spacing: 0.06em;
+  color: var(--color-text-faint);
+}
+
+/* The opening the visitor came from: a thin gold line leads its group. */
+.tgroup.is-current .tgroup__name { color: var(--color-accent-gold); }
+.tgroup.is-current .tgroup__head { box-shadow: inset 2px 0 0 var(--color-accent-gold); padding-left: var(--space-3); }
+
+.tgroup__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- a card: the punchline still, then the words ---------- */
+.tcard {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-stage-1);
+  box-shadow: inset 0 0 0 1px var(--color-line-hairline);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  transition:
+    background-color var(--motion-micro-duration) var(--motion-micro-ease),
+    box-shadow var(--motion-micro-duration) var(--motion-micro-ease);
+}
+
+.tcard:hover {
+  background: var(--color-stage-2);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+}
+
+.tcard--against:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-trap-fill) 45%, transparent); }
+
+.tcard__thumb {
+  display: block;
+  width: 96px;
+  aspect-ratio: 1;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--color-board-frame);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-line-strong) 70%, transparent);
+}
+
+.tthumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.tthumb__dark { fill: var(--color-board-dark); }
+.tthumb__light { fill: var(--color-board-light); }
+.tthumb__from { fill: var(--color-trap-fill); fill-opacity: 0.18; }
+.tthumb__to { fill: var(--color-trap-fill); fill-opacity: 0.32; }
+.tthumb__dim { fill: var(--color-stage-0); fill-opacity: 0.5; }
+.tthumb__ring { fill: none; stroke: var(--color-trap-text); stroke-width: 0.11; }
+
+.tcard__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.tcard__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.tcard__tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-family: var(--type-label-family);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: var(--type-label-weight);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tcard__tag--for {
+  color: var(--color-accent-gold);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent-gold) 40%, transparent);
+}
+
+.tcard__tag--against {
+  color: var(--color-trap-text);
+  background: var(--color-trap-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-trap-fill) 55%, transparent);
+}
+
+.tcard__when {
+  font-family: var(--type-label-family);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  color: var(--color-text-faint);
+  white-space: nowrap;
+}
+
+.tcard__name {
+  font-family: var(--type-body-strong-family);
+  font-size: var(--type-body-strong-size);
+  line-height: var(--type-body-strong-line);
+  font-weight: var(--type-title-weight);
+}
+
+/* The opening is the group's heading; on the card it is for screen readers. */
+.tcard__opening {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tcard__teaser {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 1023.98px) {
+  .shell[data-route='traps']:has(.tgal) .stage { padding-top: var(--space-2); }
+
+  .tgal__brand {
+    display: inline-flex;
+    align-self: flex-start;
+    margin-bottom: var(--space-4);
+    font-size: var(--type-body-size);
+    letter-spacing: 0.18em;
+  }
+}
+
+@media (max-width: 400px) {
+  .tcard { grid-template-columns: 84px minmax(0, 1fr); gap: var(--space-3); }
+  .tcard__thumb { width: 84px; }
+}
+
+@media (min-width: 1024px) {
+  .tgal { max-width: 1120px; gap: var(--space-8); }
+
+  /* Masonry by columns: groups of one or two cards stack without gaps, in list order. */
+  .tgal__groups {
+    display: block;
+    columns: 3 300px;
+    column-gap: var(--space-6);
+  }
+
+  .tgroup {
+    break-inside: avoid;
+    margin-bottom: var(--space-6);
+  }
+}
+
+/* ====================================================================== theatre */
+
+.traps {
+  /* Phone: the tallest board that still leaves the head, the move and Back / Next in the first screen. */
+  --traps-reserve: 300px;
+  --traps-fit: max(240px, calc(100dvh - var(--tabbar-height, 64px) - env(safe-area-inset-bottom) - var(--traps-reserve)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  max-width: min(560px, max(var(--traps-fit), 340px));
+  margin: 0 auto;
+}
+
+.traps [hidden] { display: none !important; }
+
+.traps__head,
+.traps__teach,
+.traps__note,
+.traps__moves,
+.traps__nav,
+.traps__more,
+.traps__view-note {
+  position: relative;
+  z-index: 1;
+}
+
+.traps__stage,
+.traps__panel { display: contents; }
+
+.traps__head { order: 1; }
+.traps__board { order: 2; }
+.traps__teach { order: 3; }
+.traps__note { order: 4; }
+.traps__nav { order: 5; }
+.traps__more { order: 6; }
+.traps__moves { order: 7; }
+.traps__view-note { order: 8; }
+
+/* ---------- head ---------- */
+.traps__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.traps__brand { display: none; }
+
+.traps__gallery {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  min-height: 32px;
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color var(--motion-micro-duration) var(--motion-micro-ease);
+}
+
+.traps__gallery:hover { color: var(--color-text-primary); }
+.traps__gallery-arrow { transition: transform var(--motion-micro-duration) var(--motion-micro-ease); }
+.traps__gallery:hover .traps__gallery-arrow { transform: translateX(-2px); }
+
+.traps__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  color: var(--color-text-muted);
+}
+
+.traps__title {
+  font-family: var(--type-title-family);
+  font-size: var(--type-title-size);
+  line-height: var(--type-title-line);
+  font-weight: var(--type-title-weight);
+  letter-spacing: var(--type-title-tracking);
+  outline: none;
+}
+
+/* ---------- board ---------- */
+.traps__board { position: relative; width: min(100%, var(--traps-fit)); align-self: center; }
+.traps__board .tb-grid { touch-action: pan-y; }
+
+/* The 3D board is a little wider than tall: its far edge recedes. */
+.traps .tb3-board { aspect-ratio: 8 / 7; }
+
+/* Close shots (follow, punchline) fill the canvas: its edges fade into the stage
+   instead of cutting the board off square. The overview fits inside and keeps them. */
+.traps--close .tb3-canvas {
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, black 9%, black 91%, transparent),
+    linear-gradient(to bottom, transparent, black 8%, black 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, black 9%, black 91%, transparent),
+    linear-gradient(to bottom, transparent, black 8%, black 86%, transparent);
+  mask-composite: intersect;
+}
+
+/* The 3D board sets itself up out of sight over the 2D one. */
+.traps__board3d--loading {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ---------- the move and its idea ---------- */
+.traps__teach {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+}
+
+.traps__kicker {
+  color: var(--color-text-faint);
+  transition: color var(--motion-spotlight-duration) var(--motion-spotlight-ease);
+}
+
+.traps__kicker.is-trap { color: var(--color-trap-text); }
+
+.traps__move {
+  font-family: var(--type-move-family);
+  font-size: var(--type-move-size);
+  line-height: var(--type-move-line);
+  font-weight: var(--type-move-weight);
+  letter-spacing: var(--type-move-tracking);
+  color: var(--color-accent-gold);
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+.traps__move[data-tone='plain'] {
+  font-family: var(--type-title-family);
+  font-size: var(--type-title-size);
+  line-height: var(--type-title-line);
+  font-weight: var(--type-title-weight);
+  letter-spacing: var(--type-title-tracking);
+  color: var(--color-text-primary);
+}
+
+.traps__text {
+  font-family: var(--type-body-family);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  color: color-mix(in srgb, var(--color-text-primary), var(--color-text-muted) 30%);
+  text-wrap: pretty;
+}
+
+/* ---------- the caption: the trap note at the punchline ---------- */
+.traps__note .trapnote__title { display: block; margin-bottom: var(--space-1); }
+
+.traps__caption {
+  font-family: var(--type-row-family);
+  font-size: var(--type-row-size);
+  line-height: var(--type-row-line);
+}
+
+/* ---------- moves: the punchline's move in red once it is played ---------- */
+.traps .mv--mistake:not(.is-current) { color: var(--color-trap-text-soft); }
+.traps .mv--punch.is-current {
+  background: var(--color-accent-gold);
+  box-shadow: 0 0 0 1px var(--color-trap-text), 0 0 24px color-mix(in srgb, var(--color-trap-fill) 45%, transparent);
+}
+
+/* ---------- buttons ---------- */
+.traps__nav,
+.traps__more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.traps__nav .btn,
+.traps__more .btn {
+  width: 100%;
+  min-height: 52px;
+  padding-inline: var(--space-3);
+  white-space: nowrap;
+}
+
+.traps__more .btn { min-height: 48px; }
+
+.traps .btn:disabled {
+  cursor: default;
+  color: var(--color-text-faint);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--color-line-hairline);
+}
+
+.traps .btn:disabled .btn__arrow { transform: none; }
+
+.traps__view-note {
+  font-family: var(--type-small-family);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  color: var(--color-text-faint);
+}
+
+.traps__board-loading { bottom: var(--space-4); }
+
+/* ====================================================================== the punchline: lights out */
+
+/* Everything around the stage falls back while the trap springs. */
+.traps__head,
+.traps__moves,
+.traps__nav,
+.traps__more,
+.traps__view-note,
+.traps__teach .traps__text {
+  transition: opacity var(--motion-spotlight-duration) var(--motion-spotlight-ease);
+}
+
+.traps .mnum,
+.traps .mv,
+.traps__gallery,
+.traps__label,
+.traps__sub { transition: opacity var(--motion-spotlight-duration) var(--motion-spotlight-ease); }
+
+.traps--dark .traps__gallery,
+.traps--dark .traps__label,
+.traps--dark .traps__sub,
+.traps--dark .mnum,
+.traps--dark .mv:not(.is-current):not(.mv--mistake) { opacity: 0.4; }
+
+/* Darkened, not faded: the tab bar stays opaque over the content scrolling under it. */
+.shell:has(.view:not(.view--leaving) .traps--dark) .rail,
+.shell:has(.view:not(.view--leaving) .traps--dark) .stage__tabs,
+.shell:has(.view:not(.view--leaving) .traps--dark) .tabbar {
+  filter: brightness(0.4);
+}
+
+.shell .rail,
+.shell .stage__tabs,
+.shell .tabbar { transition: filter var(--motion-spotlight-duration) var(--motion-spotlight-ease); }
+
+/* The stage closes in around the punchline: a vignette that softens the 3D hero shot's
+   edges into the dark (and frames the 2D board's beam). */
+.traps__board::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: -1px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 56% 58% at 50% 50%,
+    transparent 42%,
+    color-mix(in srgb, var(--color-stage-0) 72%, transparent) 76%,
+    var(--color-stage-0) 100%
+  );
+  opacity: 0;
+  transition: opacity calc(var(--motion-spotlight-duration) * 2) var(--motion-spotlight-ease);
+}
+
+.traps--dark .traps__board::after { opacity: 1; }
+
+/* The board's warm floor light goes out; the 2D board's dim deepens and its ring turns trap red. */
+.traps .tb-board::before,
+.traps .tb3-board::before { transition: opacity var(--motion-spotlight-duration) var(--motion-spotlight-ease); }
+.traps--dark .tb-board::before,
+.traps--dark .tb3-board::before { opacity: 0.25; }
+
+.traps--dark .tb-board--lights-out .tb-dim { fill: color-mix(in srgb, var(--color-stage-0) 78%, transparent); }
+.traps--dark .tb-ring__line { stroke: var(--color-trap-text); stroke-width: 0.06; }
+.traps--dark .tb-ring__glow { stroke: var(--color-trap-fill); stroke-opacity: 0.45; stroke-width: 0.16; }
+.traps--dark .tb-glow-stop { stop-color: color-mix(in srgb, var(--color-board-spotlight), var(--color-trap-fill) 30%); }
+
+/* The reveal: the red kicker, the gold move rising into place, the caption after it. */
+@media (prefers-reduced-motion: no-preference) {
+  .traps--dark .traps__move { animation: traps-reveal 520ms var(--motion-spotlight-ease) both; }
+  .traps--dark .traps__note { animation: traps-reveal 520ms 180ms var(--motion-spotlight-ease) both; }
+}
+
+@keyframes traps-reveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ====================================================================== phone (Figma 9:1894) */
+@media (max-width: 1023.98px) {
+  .shell[data-route='traps']:has(.traps--theatre) .stage {
+    padding-top: 0;
+    padding-inline: var(--space-3);
+  }
+
+  /* Header row: the wordmark, and the way back to the gallery as a pill; then the trap. */
+  .traps__head { padding: var(--space-2) var(--space-1) 0; }
+
+  .traps__brand {
+    display: inline-flex;
+    gap: var(--space-2);
+    grid-column: 1;
+    grid-row: 1;
+    font-size: var(--type-body-size);
+    letter-spacing: 0.18em;
+  }
+
+  .traps__gallery {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--color-stage-2);
+    box-shadow: inset 0 0 0 1px var(--color-line-hairline);
+    color: var(--color-text-primary);
+  }
+
+  /* The kicker under the board names the trap; the panel's title rows stay for screen readers. */
+  .traps__label,
+  .traps__sub { display: none; }
+
+  .traps__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .traps__teach { margin-top: var(--space-1); }
+
+  .traps__note { margin-inline: var(--space-2); }
+
+  /* Back / Next stay within thumb reach, just above the tab bar. */
+  .traps__nav {
+    position: sticky;
+    bottom: calc(var(--tabbar-height, 64px) + env(safe-area-inset-bottom));
+    z-index: 5;
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0;
+    padding: var(--space-2) var(--space-5) var(--space-3);
+    background: linear-gradient(to top, var(--color-stage-0) 75%, transparent);
+  }
+
+  .traps__more { padding-inline: var(--space-2); }
+
+  .traps__moves,
+  .traps__view-note { padding-inline: var(--space-2); }
+}
+
+/* ====================================================================== desktop (Figma 8:797) */
+@media (min-width: 1024px) {
+  .shell[data-route='traps']:has(.traps--theatre) .stage {
+    padding-right: calc(var(--explore-panel) + var(--space-10));
+    /* Explore's stage geometry, so switching tabs never moves the board. */
+    padding-top: max(var(--space-10), calc((100dvh - 758px) / 2));
+    background: var(--color-stage-0);
+  }
+
+  .traps {
+    display: block;
+    max-width: none;
+  }
+
+  .traps > * > * { order: 0; }
+
+  .traps__stage {
+    --traps-board: min(100%, max(300px, min(568px, calc(100dvh - 332px))));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-6);
+    min-width: 0;
+  }
+
+  .traps__board {
+    width: var(--traps-board);
+    min-width: 300px;
+  }
+
+  .traps__teach {
+    align-items: center;
+    width: var(--traps-board);
+    min-width: 300px;
+    padding: 0;
+    text-align: center;
+  }
+
+  .traps__text { max-width: 31em; }
+
+  .traps__panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    width: var(--explore-panel);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: var(--space-8);
+    background: var(--column-surface);
+    box-shadow: inset 1px 0 0 color-mix(in srgb, var(--color-line-hairline) 75%, transparent);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .traps__head {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    flex: none;
+  }
+
+  .traps__kicker-name { display: none; }
+
+  .traps__gallery { margin: calc(-1 * var(--space-2)) 0 var(--space-2); }
+
+  .traps__label {
+    font-weight: var(--type-small-weight);
+    letter-spacing: 0.06em;
+  }
+
+  .traps__title {
+    font-family: var(--type-headline-family);
+    font-size: var(--type-headline-size);
+    line-height: var(--type-headline-line);
+    font-weight: var(--type-headline-weight);
+    letter-spacing: var(--type-headline-tracking);
+    text-wrap: balance;
+  }
+
+  .traps__moves {
+    flex: 0 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .traps .mlist {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    margin: calc(-1 * var(--space-1));
+    padding: var(--space-1);
+  }
+
+  /* The comp's red note: tinted card, bold red lead, soft red text. */
+  .traps__note {
+    flex: none;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--color-trap-fill) 8%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-trap-fill) 40%, transparent);
+  }
+
+  .traps__note .trapnote__title { font-weight: var(--type-body-strong-weight); }
+  .traps__caption { color: var(--color-trap-text-soft); }
+
+  .traps__nav { margin-top: auto; }
+
+  .traps__nav,
+  .traps__more { flex: none; }
+
+  .traps__nav .btn,
+  .traps__more .btn {
+    min-height: 52px;
+    border-radius: var(--radius-lg);
+  }
+
+  .traps__nav .btn--secondary,
+  .traps__more .btn--secondary {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-line-strong) 70%, transparent);
+  }
+
+  .traps__next,
+  .traps__drill.btn--primary { font-weight: var(--type-title-weight); }
+}

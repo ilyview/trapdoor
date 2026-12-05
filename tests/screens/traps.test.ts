@@ -1,0 +1,337 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BoardView, CameraApi, CameraPreset, HighlightTone } from '../../src/board/types';
+import { fenAfter } from '../../src/data/expand';
+import { ALL_OPENINGS } from '../../src/data/openings';
+import { albin } from '../../src/data/openings/albin';
+import { caroKann } from '../../src/data/openings/caro-kann';
+import { mount, plyMoveNumber, trapLabel, trapMistake, trapTag } from '../../src/screens/traps';
+import { makeCtx } from '../helpers/ctx';
+
+const gl = vi.hoisted(() => ({ ok: false }));
+vi.mock('../../src/board3d/webgl', async (orig) => ({
+  ...(await orig<typeof import('../../src/board3d/webgl')>()),
+  canUseWebGL: () => gl.ok,
+}));
+
+/** A stand-in for the 3D board (WebGL does not run in happy-dom). */
+interface Fake3d extends BoardView {
+  camera: CameraApi;
+  shots: CameraPreset[];
+  fen: string | null;
+  hint: string | null;
+  accent: 'gold' | 'trap';
+  destroyed: boolean;
+  setAccent(t: 'gold' | 'trap'): void;
+}
+const three = vi.hoisted(() => ({ mode: 'ok' as 'ok' | 'fail', boards: [] as unknown[] }));
+vi.mock('../../src/board3d/three-board', () => ({
+  createThreeBoard: async (host: HTMLElement) => {
+    if (three.mode === 'fail') throw new Error('no WebGL renderer');
+    const root = document.createElement('div');
+    root.className = 'tb3-board';
+    host.append(root);
+    const b: Fake3d = {
+      shots: [],
+      fen: null,
+      hint: null,
+      accent: 'gold',
+      destroyed: false,
+      camera: {
+        goTo: async (p) => {
+          b.shots.push(p);
+        },
+      },
+      async setPosition(fen) {
+        b.fen = fen;
+        root.dataset.fen = fen;
+      },
+      setArrows() {},
+      setHighlight(sq: string | null, tone: HighlightTone = 'hint') {
+        if (sq === null || tone === 'ok') b.hint = null;
+        else if (tone === 'hint') b.hint = sq;
+      },
+      setAccent(t) {
+        b.accent = t;
+      },
+      setOrientation() {},
+      setInteractive() {},
+      onMove() {},
+      destroy() {
+        b.destroyed = true;
+        root.remove();
+      },
+    };
+    three.boards.push(b);
+    return b;
+  },
+}));
+
+let reduce = true;
+let cleanup: (() => void)[] = [];
+
+beforeEach(() => {
+  gl.ok = false;
+  reduce = true;
+  three.mode = 'ok';
+  three.boards = [];
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (q: string) =>
+      ({
+        matches: q.includes('reduce') && reduce,
+        media: q,
+        onchange: null,
+        addEventListener() {},
+        removeEventListener() {},
+        addListener() {},
+        removeListener() {},
+        dispatchEvent: () => false,
+      }) as MediaQueryList,
+  );
+});
+
+afterEach(() => {
+  for (const c of cleanup) c();
+  cleanup = [];
+  document.body.innerHTML = '';
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+function mountTraps(params: { openingId?: string; trapId?: string }) {
+  const el = document.createElement('div');
+  document.body.append(el);
+  const unmount = mount(el, params, makeCtx());
+  cleanup.push(unmount);
+  return { el, unmount };
+}
+
+const settle = async (turns = 8) => {
+  for (let i = 0; i < turns; i++) await new Promise((r) => setTimeout(r, 0));
+};
+
+const lasker = albin.traps[0];
+const P = lasker.punchlinePly;
+const total = ALL_OPENINGS.reduce((n, o) => n + o.traps.length, 0);
+
+describe('helpers', () => {
+  it('names the move, the tag, the label and the mistake', () => {
+    expect(plyMoveNumber(13)).toBe(7);
+    expect(trapTag(lasker)).toBe('For you');
+    expect(trapTag(caroKann.traps[0])).toBe('Against you');
+    expect(trapLabel(albin, lasker)).toBe("D09 · Queen's Gambit Declined · Trap");
+    expect(trapMistake(lasker)).toBe(10);
+  });
+});
+
+describe('Gambit Room: the gallery', () => {
+  it('lists every trap, grouped by opening in list order, with tag, move and teaser', () => {
+    const { el } = mountTraps({});
+    const cards = el.querySelectorAll<HTMLAnchorElement>('.tcard');
+    expect(cards).toHaveLength(total);
+    const groups = [...el.querySelectorAll<HTMLElement>('.tgroup')].map((g) => g.dataset.opening);
+    expect(groups).toEqual(ALL_OPENINGS.filter((o) => o.traps.length).map((o) => o.id));
+    const card = el.querySelector<HTMLAnchorElement>('.tcard[data-trap="lasker"]')!;
+    expect(card.getAttribute('href')).toBe('#/traps/albin/lasker');
+    expect(card.querySelector('.tcard__name')!.textContent).toBe('Lasker Trap');
+    expect(card.querySelector('.tcard__opening')!.textContent).toBe('Albin Countergambit');
+    expect(card.querySelector('.tcard__tag')!.textContent).toBe('For you');
+    expect(card.querySelector('.tcard__when')!.textContent).toBe('Move 7');
+    expect(card.querySelector('.tcard__teaser')!.textContent).toBe(lasker.caption);
+    const against = el.querySelector('.tcard[data-trap="smothered-d6"] .tcard__tag')!;
+    expect(against.textContent).toBe('Against you');
+    expect(against.classList.contains('tcard__tag--against')).toBe(true);
+    // Each card carries a still of the punchline position.
+    expect(card.querySelector<SVGElement>('.tthumb')!.dataset.fen).toBe(fenAfter(lasker.moves, P + 1));
+    expect(card.querySelectorAll('.tthumb image').length).toBeGreaterThan(20);
+  });
+
+  it('#/traps/:openingId marks that opening', () => {
+    const { el } = mountTraps({ openingId: 'albin' });
+    expect(el.querySelectorAll('.tcard')).toHaveLength(total);
+    expect([...el.querySelectorAll<HTMLElement>('.tgroup.is-current')].map((g) => g.dataset.opening)).toEqual(['albin']);
+  });
+
+  it('an unknown opening or trap says so', () => {
+    expect(mountTraps({ openingId: 'nope' }).el.textContent).toContain('There is no opening called “nope”');
+    const { el } = mountTraps({ openingId: 'albin', trapId: 'nope' });
+    expect(el.querySelector('h1')!.textContent).toBe('Trap not found');
+    expect(el.querySelector('a[href="#/traps/albin"]')).not.toBeNull();
+  });
+});
+
+describe('Gambit Room: the theatre without WebGL (2D step-through)', () => {
+  it('starts at the start position on the 2D board, facing the opening side', () => {
+    const { el } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
+    const root = el.querySelector<HTMLElement>('.traps')!;
+    expect(root.dataset.mode).toBe('2d');
+    expect(root.dataset.n).toBe('0');
+    expect(el.querySelector('.tb-board')).not.toBeNull();
+    expect(el.querySelector('.tb3-board')).toBeNull();
+    expect(el.querySelector('h1')!.textContent).toBe('Lasker Trap');
+    expect(el.querySelector('.traps__label')!.textContent).toBe("D09 · Queen's Gambit Declined · Trap");
+    expect(el.querySelector<HTMLButtonElement>('.traps__back')!.disabled).toBe(true);
+    expect(el.querySelector<HTMLElement>('.traps__note')!.hidden).toBe(true);
+    expect(el.querySelector('.traps__view-note')!.textContent).toBe('3D needs WebGL — 2D board is active');
+    // Reduced motion: no autoplay and no Play, only a way back to the start.
+    expect(el.querySelector('.traps__replay')!.textContent).toBe('Start over');
+    expect(three.boards).toHaveLength(0);
+  });
+
+  it('Next steps one ply; at the punchline the stage goes dark and the caption shows', () => {
+    const { el } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
+    const root = el.querySelector<HTMLElement>('.traps')!;
+    const next = el.querySelector<HTMLButtonElement>('.traps__next')!;
+    next.click();
+    expect(root.dataset.n).toBe('1');
+    expect(el.querySelector('.traps__move')!.textContent).toBe('1. d4');
+    expect(el.querySelector('.tb-board')!.getAttribute('data-fen')).toBe(fenAfter(lasker.moves, 1));
+    for (let i = 1; i < P; i++) next.click();
+    expect(root.dataset.n).toBe(String(P));
+    expect(root.classList.contains('traps--dark')).toBe(false);
+    expect(el.querySelector<HTMLElement>('.traps__note')!.hidden).toBe(true);
+    next.click();
+    expect(root.dataset.n).toBe(String(P + 1));
+    expect(root.dataset.state).toBe('done');
+    expect(root.classList.contains('traps--dark')).toBe(true);
+    expect(el.querySelector('.tb-board')!.getAttribute('data-fen')).toBe(fenAfter(lasker.moves, P + 1));
+    expect(el.querySelector('.traps__kicker')!.textContent).toContain('The punchline · Move 7');
+    expect(el.querySelector('.traps__move')!.textContent).toBe('7… fxg1=N+');
+    const note = el.querySelector<HTMLElement>('.traps__note')!;
+    expect(note.hidden).toBe(false);
+    expect(note.querySelector('.traps__caption')!.textContent).toBe(lasker.caption);
+    expect(note.querySelector('.traps__note-title')!.textContent).toBe('Where White went wrong: 6. Bxb4??');
+    // Lights out on the square that springs it.
+    expect(el.querySelector('.tb-board--lights-out')).not.toBeNull();
+    expect(el.querySelector('.tb-ring')!.getAttribute('data-square')).toBe('g1');
+    expect(next.disabled).toBe(true);
+    expect(el.querySelector('.mv.is-current')!.textContent).toBe('fxg1=N+');
+    // Back brings the lights back up.
+    el.querySelector<HTMLButtonElement>('.traps__back')!.click();
+    expect(root.classList.contains('traps--dark')).toBe(false);
+    expect(el.querySelector('.tb-board--lights-out')).toBeNull();
+  });
+
+  it('reveals the moves as they are played and jumps from the list', () => {
+    const { el } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
+    const visible = () => [...el.querySelectorAll<HTMLElement>('.traps .mv')].filter((b) => !b.hidden).length;
+    expect(visible()).toBe(0);
+    for (let i = 0; i < 4; i++) el.querySelector<HTMLButtonElement>('.traps__next')!.click();
+    expect(visible()).toBe(4);
+    el.querySelector<HTMLButtonElement>('.mv[data-n="2"]')!.click();
+    expect(el.querySelector<HTMLElement>('.traps')!.dataset.n).toBe('2');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    expect(el.querySelector<HTMLElement>('.traps')!.dataset.n).toBe(String(P + 1));
+    el.querySelector<HTMLButtonElement>('.traps__replay')!.click();
+    expect(el.querySelector<HTMLElement>('.traps')!.dataset.n).toBe('0');
+  });
+
+  it('“Drill this trap” and “Back to gallery” link to the right routes', () => {
+    const { el } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
+    expect(el.querySelector('.traps__drill')!.getAttribute('href')).toBe('#/drill/albin/trap-lasker');
+    expect(el.querySelector('.traps__gallery')!.getAttribute('href')).toBe('#/traps/albin');
+    expect(el.querySelector('.traps__gallery')!.textContent).toContain('Back to gallery');
+  });
+
+  it('frames a trap against you as a warning', () => {
+    const t = caroKann.traps[0];
+    const { el } = mountTraps({ openingId: 'caro-kann', trapId: t.id });
+    expect(el.querySelector('.traps__tag')!.textContent).toBe('Against you');
+    expect(el.querySelector('.traps__text')!.textContent).toContain('A trap set against you');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    expect(el.querySelector('.traps__kicker')!.textContent).toContain('Watch out');
+    expect(el.querySelector('.traps__note-title')!.textContent).toBe('Where you go wrong: 5… Ngf6??');
+  });
+
+  it('unmount removes the screen, its board and its key listener', () => {
+    const { el, unmount } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
+    unmount();
+    cleanup = [];
+    expect(el.querySelector('.traps')).toBeNull();
+    expect(el.querySelector('.tb-board')).toBeNull();
+    expect(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))).not.toThrow();
+  });
+});
+
+describe('Gambit Room: the 3D theatre', () => {
+  it('with WebGL and motion, loads the 3D board, plays the beats and ends dark on the punchline', async () => {
+    gl.ok = true;
+    reduce = false;
+    vi.useFakeTimers();
+    const { el } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
+    const root = el.querySelector<HTMLElement>('.traps')!;
+    expect(el.querySelector<HTMLElement>('.traps__board-loading')!.hidden).toBe(false);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(three.boards).toHaveLength(1);
+    const b = three.boards[0] as Fake3d;
+    expect(root.dataset.mode).toBe('3d');
+    expect(root.dataset.state).toBe('playing');
+    expect(el.querySelector('.tb-board')).toBeNull();
+    expect(el.querySelector<HTMLElement>('.traps__board-loading')!.hidden).toBe(true);
+    await vi.advanceTimersByTimeAsync(13_000);
+    expect(root.dataset.state).toBe('done');
+    expect(root.dataset.n).toBe(String(P + 1));
+    expect(b.fen).toBe(fenAfter(lasker.moves, P + 1));
+    expect(b.shots[0]).toBe('overview');
+    expect(b.shots).toContain('follow');
+    expect(b.shots[b.shots.length - 1]).toBe('punchline');
+    expect(b.hint).toBe('g1');
+    expect(b.accent).toBe('trap');
+    expect(root.classList.contains('traps--dark')).toBe(true);
+    expect(el.querySelector<HTMLElement>('.traps__note')!.hidden).toBe(false);
+    expect(el.querySelector('.traps__replay')!.textContent).toBe('Replay');
+  });
+
+  it('a step during the sequence stops it; unmount aborts it and destroys the board', async () => {
+    gl.ok = true;
+    reduce = false;
+    vi.useFakeTimers();
+    const { el, unmount } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
+    await vi.advanceTimersByTimeAsync(1500);
+    const root = el.querySelector<HTMLElement>('.traps')!;
+    expect(root.dataset.state).toBe('playing');
+    el.querySelector<HTMLButtonElement>('.traps__back')!.click();
+    const n = Number(root.dataset.n);
+    await vi.advanceTimersByTimeAsync(13_000);
+    expect(root.dataset.n).toBe(String(n));
+    expect(root.dataset.state).toBe('idle');
+    el.querySelector<HTMLButtonElement>('.traps__replay')!.click();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(root.dataset.state).toBe('playing');
+    const b = three.boards[0] as Fake3d;
+    unmount();
+    cleanup = [];
+    expect(b.destroyed).toBe(true);
+    const at = b.fen;
+    await vi.advanceTimersByTimeAsync(13_000);
+    expect(b.fen).toBe(at);
+  });
+
+  it('if the 3D board cannot start, the 2D step-through stays with the one-line note', async () => {
+    gl.ok = true;
+    reduce = false;
+    three.mode = 'fail';
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const ctx = makeCtx();
+    const el = document.createElement('div');
+    document.body.append(el);
+    cleanup.push(mount(el, { openingId: 'albin', trapId: 'lasker' }, ctx));
+    await settle();
+    const root = el.querySelector<HTMLElement>('.traps')!;
+    expect(root.dataset.mode).toBe('2d');
+    expect(el.querySelector('.tb-board')).not.toBeNull();
+    expect(el.querySelector('.traps__view-note')!.textContent).toBe('3D board could not start — 2D board is active');
+    expect(el.querySelector<HTMLElement>('.traps__board-loading')!.hidden).toBe(true);
+    expect(el.querySelector('.traps__replay')!.textContent).toBe('Play');
+    expect(ctx.state.settings.boardMode).toBe('2d');
+    expect(ctx.saves).toBe(0);
+  });
+
+  it('with reduced motion it stays on the 2D board even with WebGL', async () => {
+    gl.ok = true;
+    const { el } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
+    await settle();
+    expect(three.boards).toHaveLength(0);
+    expect(el.querySelector<HTMLElement>('.traps')!.dataset.mode).toBe('2d');
+    expect(el.querySelector<HTMLElement>('.traps__view-note')!.hidden).toBe(true);
+  });
+});
