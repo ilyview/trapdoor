@@ -3,7 +3,7 @@ import type { AppContext, ScreenParams } from '../app/context';
 import { parseRoute } from '../app/router';
 import { createSvgBoard } from '../board/svg-board';
 import { expandLine } from '../data/expand';
-import type { Glyph, Line, Opening, Ply, Trap } from '../data/types';
+import type { Arrow, Glyph, Line, Opening, Ply, Trap } from '../data/types';
 import { h } from '../ui/dom';
 import { openingPicker } from '../ui/sheet';
 import '../ui/explore.css';
@@ -88,6 +88,16 @@ export function walk(plies: Ply[]): Walk {
     fens.push(g.fen());
   }
   return { fens, moves };
+}
+
+/**
+ * The arrows drawn for a ply: its own, or by default the move itself (from-square to
+ * to-square) in the cream move tone, so the spotlight's lean always has its reason.
+ * A knight's jump bends round the corner of its L (the board draws that curve).
+ */
+export function arrowsFor(ply: Ply, move: [string, string]): Arrow[] {
+  if (ply.arrows?.length) return ply.arrows;
+  return [{ from: move[0], to: move[1], tone: 'move' }];
 }
 
 export function reducedMotion(): boolean {
@@ -469,7 +479,9 @@ export function createLineView(o: Opening, first: Line, ctx: AppContext, opts: L
     root.dataset.n = String(n);
 
     void board.setPosition(path.fens[n], { lastMove: n > 0 ? path.moves[n - 1] : undefined, animate });
-    board.setArrows(n > 0 ? plies[n - 1].arrows ?? [] : []);
+    board.setArrows(n > 0 ? arrowsFor(plies[n - 1], path.moves[n - 1]) : []);
+    // At the start the stage is in shadow, with one pool of light on the piece that moves first.
+    board.setHighlight(n === 0 && path.moves.length > 0 ? path.moves[0][0] : null, 'focus');
 
     const atStart = n === 0;
     const atEnd = n === plies.length;

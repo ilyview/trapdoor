@@ -107,6 +107,46 @@ describe('explore stepping', () => {
   });
 });
 
+describe('explore spotlight and arrows', () => {
+  const board = (el: HTMLElement) => el.querySelector<HTMLElement>('.tb-board')!;
+  const arrows = (el: HTMLElement) =>
+    [...el.querySelectorAll<SVGGElement>('.tb-arrow')].map((a) => `${a.dataset.from}-${a.dataset.to}:${a.getAttribute('class')}`);
+
+  it('at ply 0 the board sits in shadow with the first move’s piece in the light', () => {
+    const { el } = mountExplore('italian');
+    expect(board(el).classList.contains('tb-board--spot')).toBe(true);
+    expect(board(el).dataset.focus).toBe('e2');
+    // One pool on e2 and the warm wash on its square; no arrow yet.
+    const on = [...el.querySelectorAll<SVGElement>('.tb-tint.is-on')];
+    expect(on).toHaveLength(1);
+    expect(on[0].style.transform).toBe('translate(4px, 6px)');
+    expect(arrows(el)).toEqual([]);
+    // Black openings light White's first move too, from Black's side of the board.
+    const b = mountExplore('caro-kann');
+    expect(board(b.el).dataset.focus).toBe('e2');
+    // Once a move is played the light follows it; back at the start it returns.
+    key('ArrowRight');
+    expect(board(el).dataset.focus).toBeUndefined();
+    key('Home');
+    expect(board(el).dataset.focus).toBe('e2');
+  });
+
+  it('draws the move’s own arrow by default, in the cream move tone, and a knight’s curves', () => {
+    const { el } = mountExplore('italian');
+    key('ArrowRight');
+    expect(arrows(el)).toEqual(['e2-e4:tb-arrow tb-arrow--move']);
+    expect(el.querySelector('.tb-arrow__shaft')!.getAttribute('d')).toMatch(/^M\S+ \S+ L/);
+    for (let i = 0; i < 2; i++) key('ArrowRight');
+    // 2. Nf3: the knight's jump bends round the corner of its L (a quadratic).
+    expect(arrows(el)).toEqual(['g1-f3:tb-arrow tb-arrow--move']);
+    expect(el.querySelector('.tb-arrow__shaft')!.getAttribute('d')).toMatch(/ Q/);
+    // A ply with its own arrows keeps them (9. d3 points at e4, not d2-d3).
+    for (let i = 0; i < 6; i++) key('ArrowRight');
+    expect(el.querySelector('.explore__move')!.textContent).toBe('5. d3');
+    expect(arrows(el)).toEqual(['d3-e4:tb-arrow tb-arrow--move']);
+  });
+});
+
 describe('explore lines', () => {
   it('a chip switches to the sideline at its first own ply and replaces the hash', () => {
     const { el, ctx } = mountExplore('italian');

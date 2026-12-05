@@ -5,7 +5,14 @@ export type Promotion = 'q' | 'r' | 'b' | 'n';
 /** A move as the board reports it. Castling is the king's two-square move (e1g1). */
 export type Uci = { from: string; to: string; promotion?: Promotion };
 
-export type HighlightTone = 'hint' | 'error' | 'ok';
+/**
+ * 'hint': lights out on everything but this square, with a ring (Drill's hint).
+ * 'focus': a soft pool of light on this square, no ring; with no last move it is the
+ * only light on a board in shadow (Explore's start), and beside a hint it lights a
+ * second square (the checked king at a trap's punchline). 'error' / 'ok': a flash.
+ * `setHighlight(null)` clears both the hint and the focus.
+ */
+export type HighlightTone = 'hint' | 'focus' | 'error' | 'ok';
 
 export interface BoardView {
   /**

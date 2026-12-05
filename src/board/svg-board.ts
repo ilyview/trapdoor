@@ -17,10 +17,13 @@ const FLASH_MS: Record<'error' | 'ok', number> = { error: 400, ok: 560 };
  * `stretch` × its length, centred `bias` of the way from the start to the end square
  * (a knight's pool leans `lean` of the way towards the corner its arrow curves round).
  * Drill hint ("lights out"): a round beam of `pool` with a warm `glow` under it.
+ * Focus: a round pool on one square with the move's warm wash (Explore's start, before
+ * any move: the first move's piece); beside a hint, a smaller second beam (`second`).
  */
 const SPOT = {
   lastMove: { pool: 2.2, stretch: 0.27, bias: 0.6, lean: 0.45 },
   hint: { pool: 1.75, glow: 1.2 },
+  focus: { pool: 2.2, second: 1.45, glow: 0.95 },
 };
 /** Arrow geometry in board units (the comp: a 9 px stroke and a 4× marker on a 67.5 px square). */
 const ARROW = { headLen: 0.53, headHalf: 0.27, tipInset: 0, startInset: 0 };
@@ -174,6 +177,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
   let cursorTouched = false;
   let lastMove: [string, string] | null = null;
   let hint: string | null = null;
+  let focus: string | null = null;
   let arrows: Arrow[] = [];
   let drag: DragState | null = null;
   let promo: PromotionChooser | null = null;
@@ -459,7 +463,13 @@ export function createSvgBoard(host: HTMLElement): BoardView {
       const p = centre(hint);
       setLight(glows[0], translate(p.x, p.y, SPOT.hint.glow), instant);
       setLight(holes[0], translate(p.x, p.y, SPOT.hint.pool), instant);
-      off(glows[1], holes[1], ...tints);
+      if (focus && focus !== hint) {
+        // A second beam (the checked king at a punchline): smaller, with its own glow.
+        const q = centre(focus);
+        setLight(glows[1], translate(q.x, q.y, SPOT.focus.glow), instant);
+        setLight(holes[1], translate(q.x, q.y, SPOT.focus.second), instant);
+      } else off(glows[1], holes[1]);
+      off(...tints);
     } else if (lastMove) {
       const a = centre(lastMove[0]);
       const b = centre(lastMove[1]);
@@ -489,11 +499,20 @@ export function createSvgBoard(host: HTMLElement): BoardView {
         setLight(tints[i], translate(x, y), instant);
       });
       off(holes[1], ...glows);
+    } else if (focus) {
+      // Before any move: the board in shadow, one pool of light on the piece that moves first.
+      const p = centre(focus);
+      const { x, y } = squareXY(focus, orientation);
+      setLight(holes[0], translate(p.x, p.y, SPOT.focus.pool), instant);
+      setLight(tints[0], translate(x, y), instant);
+      off(holes[1], tints[1], ...glows);
     } else {
       off(...holes, ...glows, ...tints);
     }
     root.classList.toggle('tb-board--lights-out', !!hint);
-    root.classList.toggle('tb-board--spot', !hint && !!lastMove);
+    root.classList.toggle('tb-board--spot', !hint && (!!lastMove || !!focus));
+    if (focus) root.dataset.focus = focus;
+    else delete root.dataset.focus;
     if (hint) {
       const { x, y } = squareXY(hint, orientation);
       const wasOn = ring.hasAttribute('data-square');
@@ -890,6 +909,9 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     setHighlight(sq, tone: HighlightTone = 'hint') {
       if (sq === null) {
         hint = null;
+        focus = null;
+      } else if (tone === 'focus') {
+        focus = sq;
       } else if (tone === 'hint') {
         hint = sq;
       } else {
