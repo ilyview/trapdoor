@@ -26,7 +26,7 @@ import {
   type Pose,
   type Rgba,
 } from './logic';
-import { loadPieces, type PieceSet } from './pieces';
+import { loadPieces, PIECE_CODES, type PieceSet } from './pieces';
 import './three-board.css';
 
 export { playSequence, type SequencePath, type SequenceOptions } from './sequence';
@@ -110,6 +110,17 @@ interface DragState {
  * something moves). Rejects if WebGL or three.js cannot start; a missing model only
  * swaps in simple lathe pieces.
  */
+/**
+ * Give the main thread back between the heavy setup steps (GLB parse, environment and
+ * materials, shader compile), so loading the 3D board is a few short tasks instead of
+ * one long one. The board is still out of sight behind the loading pill.
+ */
+function yieldToMain(): Promise<void> {
+  const s = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  if (typeof s?.yield === 'function') return s.yield();
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 export async function createThreeBoard(host: HTMLElement): Promise<ThreeBoardView> {
   const THREE = await import('three');
   const [{ RoomEnvironment }, { RoundedBoxGeometry }] = await Promise.all([
@@ -165,7 +176,7 @@ export async function createThreeBoard(host: HTMLElement): Promise<ThreeBoardVie
     focus: tone('--color-focus'),
   };
   const pieceEase: Ease = parseCubicBezier(token('--motion-piece-ease')) ?? cubicBezier(0.2, 0.8, 0.2, 1);
-  const spotEase: Ease = parseCubicBezier(token('--motion-spotlight-ease')) ?? cubicBezier(0.3, 0, 0.1, 1);
+  const spotEase: Ease = parseCubicBezier(token('--motion-spotlight-ease')) ?? cubicBezier(0.2, 0, 0, 1);
 
   let pieceSet: PieceSet;
   try {
@@ -175,6 +186,7 @@ export async function createThreeBoard(host: HTMLElement): Promise<ThreeBoardVie
     root.remove();
     throw err;
   }
+  await yieldToMain();
 
   // Everything this board creates, disposed on destroy.
   const owned = new Set<{ dispose(): void }>();
@@ -200,6 +212,7 @@ export async function createThreeBoard(host: HTMLElement): Promise<ThreeBoardVie
   room.dispose();
   scene.environment = envTexture;
   scene.environmentIntensity = LIGHTS.env;
+  await yieldToMain();
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 6);
 
@@ -1247,6 +1260,20 @@ export async function createThreeBoard(host: HTMLElement): Promise<ThreeBoardVie
   applyDim(0);
   root.dataset.pieces = pieceSet.source;
 
+  // Compile every shader now, in its own task behind the loading pill, one of each piece
+  // standing in, so the first frame on stage does not stall on it.
+  const warm = new THREE.Group();
+  for (const code of PIECE_CODES) warm.add(pieceSet.create(code));
+  warm.position.y = -1;
+  scene.add(warm);
+  try {
+    renderer.compile(scene, camera);
+  } catch {
+    /* compiling early is only an optimisation */
+  }
+  scene.remove(warm);
+  await yieldToMain();
+
   const camApi: CameraApi = { goTo };
 
   return {
@@ -1288,6 +1315,7 @@ export async function createThreeBoard(host: HTMLElement): Promise<ThreeBoardVie
 
     setHighlight(sq, kind: HighlightTone = 'hint') {
       if (sq === null) hint = null;
+      else if (kind === 'focus') return; // a 2D stage effect (Explore, the 2D punchline); the 3D stage lights its own way
       else if (kind === 'hint') hint = sq;
       else {
         flash(sq, kind);
