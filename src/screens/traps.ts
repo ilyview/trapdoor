@@ -304,10 +304,12 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
   const next = h('button', { type: 'button', class: 'btn btn--primary traps__next' }, 'Next', arrow());
   const replayLabel = h('span', {});
   const replay = h('button', { type: 'button', class: 'btn btn--secondary traps__replay' }, replayLabel);
+  // A trap set against you is never drilled (that would rehearse the blunder): drill the main line instead
+  // (by its id: plain #/drill/<opening> picks whatever is due, which may be a sideline).
   const drill = h(
     'a',
-    { class: 'btn btn--secondary traps__drill', href: `#/drill/${o.id}/trap-${trap.id}` },
-    'Drill this trap',
+    { class: 'btn btn--secondary traps__drill', href: against ? `#/drill/${o.id}/${o.main.id}` : `#/drill/${o.id}/trap-${trap.id}` },
+    against ? 'Drill the main line' : 'Drill this trap',
     arrow(),
   );
   const nav = h('div', { class: 'traps__nav' }, back, next);

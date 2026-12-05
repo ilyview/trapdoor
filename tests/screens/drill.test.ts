@@ -355,6 +355,21 @@ describe('drill sessions', () => {
     expect(text(mountDrill({ openingId: 'albin', lineId: 'trap-nope' }).el, 'h1')).toBe('Trap not found');
   });
 
+  it('a trap set against you is not drilled: a calm note links to the main line (I3)', () => {
+    for (const [openingId, trapId] of [['caro-kann', 'smothered-d6'], ['ruy-lopez', 'noahs-ark']]) {
+      const { el, ctx } = mountDrill({ openingId, lineId: `trap-${trapId}` });
+      expect(text(el, 'h1')).toBe('Not a trap to drill');
+      expect(el.querySelector('.drill')).toBeNull();
+      expect(el.querySelector('.ph__note')!.textContent).toContain('a trap set against you');
+      const cta = el.querySelector<HTMLAnchorElement>('.btn--primary')!;
+      expect(cta.textContent).toBe('Drill the main line');
+      expect(cta.getAttribute('href')).toBe(`#/drill/${openingId}/main`);
+      expect(ctx.saves).toBe(0);
+    }
+    // A trap for you still drills.
+    expect(mountDrill({ openingId: 'albin', lineId: 'trap-lasker' }).el.querySelector('.drill')).not.toBeNull();
+  });
+
   it('unmount destroys the board and stops pending beats', async () => {
     const { el, un, ctx } = mountDrill({ openingId: 'albin', lineId: 'main' });
     el.querySelector<HTMLButtonElement>('.drill__start')!.click();

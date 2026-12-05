@@ -254,6 +254,23 @@ describe('Gambit Room: the theatre without WebGL (2D step-through)', () => {
     expect(el.querySelector('.traps__gallery')!.textContent).toContain('Back to gallery');
   });
 
+  it('a trap against you offers “Drill the main line”, never “Drill this trap” (I3)', () => {
+    const cases = [
+      { openingId: 'caro-kann', trapId: 'smothered-d6' },
+      { openingId: 'ruy-lopez', trapId: 'noahs-ark' },
+    ];
+    for (const c of cases) {
+      const o = ALL_OPENINGS.find((x) => x.id === c.openingId)!;
+      expect(o.traps.find((t) => t.id === c.trapId)!.side).toBe('against');
+      const { el } = mountTraps(c);
+      const link = el.querySelector<HTMLAnchorElement>('.traps__drill')!;
+      expect(link.textContent).toContain('Drill the main line');
+      expect(link.textContent).not.toContain('Drill this trap');
+      expect(link.getAttribute('href')).toBe(`#/drill/${c.openingId}/main`);
+      expect(el.querySelector(`a[href*="trap-${c.trapId}"]`)).toBeNull();
+    }
+  });
+
   it('frames a trap against you as a warning', () => {
     const t = caroKann.traps[0];
     const { el } = mountTraps({ openingId: 'caro-kann', trapId: t.id });

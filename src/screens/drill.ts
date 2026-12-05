@@ -181,6 +181,16 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     if (params.lineId) {
       mode = params.lineId.startsWith(TRAP_PREFIX) ? 'trap' : 'line';
       first = resolveTarget(o0, params.lineId);
+      const trapId = params.lineId.slice(TRAP_PREFIX.length);
+      const againstTrap = mode === 'trap' ? o0.traps.find((t) => t.id === trapId && t.side === 'against') : undefined;
+      if (againstTrap) {
+        // Drilling a trap set against you would rehearse the mistake; the main line teaches how to avoid it.
+        return fail(
+          `“${againstTrap.name}” is a trap set against you, so there is nothing to drill: you would be practising the mistake. Watch it in the Gambit Room, then drill the main line.`,
+          'Not a trap to drill',
+          h('a', { class: 'btn btn--primary', href: `#/drill/${o0.id}/${o0.main.id}` }, 'Drill the main line'),
+        );
+      }
       if (!first) {
         const what = mode === 'trap' ? 'trap' : 'line';
         return fail(
