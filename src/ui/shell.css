@@ -201,8 +201,9 @@
   box-shadow: 0 -1px 0 var(--color-line-hairline);
 }
 
-/* Whatever scrolls down to the bar fades into the stage just above it, so no sliver of
-   a chip sits on its edge beside the active tab's mark. */
+/* An opaque band of stage just above the bar: whatever scrolls down to it is cut a
+   gap above the bar, so no sliver of a chip ever sits on its edge beside the active
+   tab's mark. (The page's bottom padding lets everything scroll fully clear.) */
 .tabbar::before {
   content: '';
   position: absolute;
@@ -210,7 +211,7 @@
   right: 0;
   bottom: 100%;
   height: var(--space-3); /* the sticky Back / Next bars keep this much padding below their buttons */
-  background: linear-gradient(to top, var(--color-stage-0), transparent);
+  background: var(--color-stage-0);
   pointer-events: none;
 }
 
