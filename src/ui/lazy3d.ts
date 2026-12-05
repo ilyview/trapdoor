@@ -33,6 +33,17 @@ export function reloadOnceForStaleChunk(
   return true;
 }
 
+/**
+ * Did a dynamic import fail to fetch its chunk? Browsers say so in their own words:
+ * Chrome "Failed to fetch dynamically imported module", Firefox "error loading dynamically
+ * imported module", Safari "Importing a module script failed"; Vite's preload helper
+ * "Unable to preload CSS".
+ */
+export function isChunkLoadError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /dynamically imported module|importing a module script failed|unable to preload css/i.test(msg);
+}
+
 function safeSession(): Storage | undefined {
   try {
     return window.sessionStorage;
@@ -47,22 +58,33 @@ function safeSession(): Storage | undefined {
  * it stays out of the first load). `ready` resolves with the board once it is up (the
  * caller then shows it by removing the `--loading` class); if three.js or WebGL fails
  * it rejects and the slot is already gone. Shared by Drill and the Gambit Room.
+ *
+ * Only a failed chunk load may cost the one-shot reload: after a deploy the old chunk is
+ * gone and a reload fixes it. That is the import of the 3D module itself, or a chunk it
+ * imports while it starts (three.js). A WebGL or three.js init failure would fail again
+ * after a reload, so it just rejects and the caller stays on 2D.
  */
 export function start3d(host: HTMLElement, slotClass: string): { slot: HTMLElement; ready: Promise<ThreeBoardView> } {
   const slot = h('div', { class: `${slotClass} ${slotClass}--loading` });
   host.append(slot);
   const ready = import('../board3d/three-board')
-    .then(({ createThreeBoard }) => createThreeBoard(slot))
+    .catch((err: unknown) => {
+      // A failed import while online is most likely a chunk the new build replaced.
+      reloadOnceForStaleChunk();
+      throw err;
+    })
+    .then(({ createThreeBoard }) =>
+      createThreeBoard(slot).catch((err: unknown) => {
+        if (isChunkLoadError(err)) reloadOnceForStaleChunk();
+        throw err;
+      }),
+    )
     .catch((err: unknown) => {
       slot.remove();
-      // A failed import while online is most likely a chunk the new build replaced (a WebGL failure also lands
-      // here: one reload then costs little, and the sessionStorage guard stops any loop).
-      reloadOnceForStaleChunk();
       throw err;
     });
   return { slot, ready };
 }
-
 
 /**
  * Bring a loaded 3D slot up over the 2D board: the canvas fades in on top (the panel
