@@ -59,6 +59,7 @@ describe('beatsFor', () => {
   });
 
   it('covers every trap in the data', () => {
-    expect(allTraps.length).toBeGreaterThanOrEqual(13);
+    expect(allTraps.length).toBe(ALL_OPENINGS.reduce((n, o) => n + o.traps.length, 0));
+    expect(allTraps.length).toBeGreaterThan(0);
   });
 });

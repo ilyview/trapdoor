@@ -256,9 +256,12 @@
 /* ====================================================================== theatre */
 
 .traps {
-  /* Phone: the tallest board that still leaves the head, the move and Back / Next in the first screen. */
-  --traps-reserve: 300px;
-  --traps-fit: max(240px, calc(100dvh - var(--tabbar-height, 64px) - env(safe-area-inset-bottom) - var(--traps-reserve)));
+  /* Phone: the tallest board that still leaves the head, the punchline's move, its
+     caption note and Back / Next in the first screen (the punchline is the tallest state:
+     head 52, move 68, note ~140, Back / Next 72, Replay / Drill 60, gaps). Only the board
+     gives way. */
+  --traps-reserve: 424px;
+  --traps-fit: max(200px, calc(100dvh - var(--tabbar-height, 64px) - env(safe-area-inset-bottom) - var(--traps-reserve)));
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -425,7 +428,7 @@
 .traps .mv--mistake:not(.is-current) { color: var(--color-trap-text-soft); }
 .traps .mv--punch.is-current {
   background: var(--color-accent-gold);
-  box-shadow: 0 0 0 1px var(--color-trap-text), 0 0 24px color-mix(in srgb, var(--color-trap-fill) 45%, transparent);
+  box-shadow: 0 0 0 1px var(--color-trap-text);
 }
 
 /* ---------- buttons ---------- */
@@ -586,22 +589,60 @@
 
   .traps__teach { margin-top: var(--space-1); }
 
-  .traps__note { margin-inline: var(--space-2); }
+  /* At the punchline the caption note takes over from the move's idea (Figma 9:1894 keeps
+     the board, the move, the words and the buttons in one screen). */
+  .traps--dark .traps__text { display: none; }
+
+  .traps__note {
+    margin-inline: var(--space-2);
+    /* Scrolled to (revealNote), it stops clear of the sticky Back / Next and the tab bar. */
+    scroll-margin-top: var(--space-3);
+    scroll-margin-bottom: calc(var(--tabbar-height, 64px) + env(safe-area-inset-bottom) + 84px);
+  }
 
   /* Back / Next stay within thumb reach, just above the tab bar. */
   .traps__nav {
     position: sticky;
     bottom: calc(var(--tabbar-height, 64px) + env(safe-area-inset-bottom));
     z-index: 5;
-    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0;
+    margin: 0 calc(-1 * var(--space-3));
     padding: var(--space-2) var(--space-5) var(--space-3);
-    background: linear-gradient(to top, var(--color-stage-0) 75%, transparent);
+    background: linear-gradient(to top, var(--color-stage-0) 80%, transparent);
   }
 
   .traps__more { padding-inline: var(--space-2); }
 
   .traps__moves,
   .traps__view-note { padding-inline: var(--space-2); }
+}
+
+/* Short phones (360 × 640 and the like): tighter type and spacing, so the board keeps
+   as much of the screen as it can. */
+@media (max-width: 1023.98px) and (max-height: 720px) {
+  .traps {
+    --traps-reserve: 340px;
+    gap: var(--space-2);
+  }
+
+  .traps__head { padding-top: var(--space-1); }
+  .traps__gallery { min-height: 40px; padding-block: var(--space-1); }
+
+  .traps__teach { gap: var(--space-1); margin-top: 0; }
+
+  .traps__move {
+    font-size: var(--type-headline-size);
+    line-height: var(--type-headline-line);
+  }
+
+  .traps__note { padding: var(--space-2) var(--space-3); }
+
+  .traps__caption {
+    font-size: var(--type-small-size);
+    line-height: var(--type-small-line);
+  }
+
+  .traps__nav { padding-block: var(--space-2); }
+  .traps__nav .btn { min-height: 48px; }
 }
 
 /* ====================================================================== desktop (Figma 8:797) */

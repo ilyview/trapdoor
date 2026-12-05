@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { fenAfter } from '../../src/data/expand';
+import { ALL_OPENINGS } from '../../src/data/openings';
 import { albin } from '../../src/data/openings/albin';
 
 // WebGL in headless Chromium is SwiftShader, which recent Chromium only allows with this flag.
@@ -7,13 +8,15 @@ test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
 
 const lasker = albin.traps.find((t) => t.id === 'lasker')!;
 const END = lasker.punchlinePly + 1;
+const TRAPS = ALL_OPENINGS.reduce((n, o) => n + o.traps.length, 0);
 
 test.describe('reduced motion: the 2D step-through', () => {
   test.use({ reducedMotion: 'reduce' });
 
   test('gallery → Lasker Trap → Next to the punchline shows the caption', async ({ page }) => {
     await page.goto('/#/traps');
-    await expect(page.locator('.tcard')).toHaveCount(13);
+    await expect(page.locator('.tgal')).toHaveAttribute('data-count', String(TRAPS));
+    await expect(page.locator('.tcard')).toHaveCount(TRAPS);
     await expect(page.locator('.tgroup', { hasText: 'Albin Countergambit' })).toBeVisible();
     const noScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
     expect(await noScroll()).toBe(true);
@@ -65,4 +68,36 @@ test('3D theatre: the trap plays to the end and the caption appears', async ({ p
   await page.locator('.traps__replay').click();
   await expect(root).toHaveAttribute('data-state', 'playing');
   await expect(root).not.toHaveClass(/traps--dark/);
+});
+
+test.describe('phone: the punchline fits the screen', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const size of [null, { width: 390, height: 844 }] as const) {
+    for (const trap of ['albin/lasker', 'caro-kann/smothered-d6']) {
+      test(`${trap} at ${size ? `${size.width}×${size.height}` : 'the project size'}: caption clear of Back / Next and the tab bar`, async ({ page }, info) => {
+        test.skip(info.project.name !== 'phone', 'Phone layout only.');
+        if (size) await page.setViewportSize(size);
+        await page.goto(`/#/traps/${trap}`);
+        await expect(page.locator('.traps')).toHaveAttribute('data-mode', '2d');
+        await page.keyboard.press('End');
+        await expect(page.locator('.traps')).toHaveClass(/traps--dark/);
+        const note = page.locator('.traps__note');
+        await expect(note).toBeVisible();
+        // No scroll by the visitor: the screen brings the caption up itself if it has to.
+        const r = await page.evaluate(() => {
+          const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+          return { note: rect('.traps__note'), nav: rect('.traps__nav'), tabbar: rect('.tabbar'), board: rect('.traps__board'), move: rect('.traps__move'), vh: window.innerHeight };
+        });
+        expect(r.note.top).toBeGreaterThanOrEqual(0);
+        expect(r.note.bottom).toBeLessThanOrEqual(r.vh);
+        expect(r.note.bottom).toBeLessThanOrEqual(r.nav.top);
+        expect(r.note.bottom).toBeLessThanOrEqual(r.tabbar.top);
+        expect(r.nav.bottom).toBeLessThanOrEqual(r.tabbar.top + 0.5);
+        // The punchline's move is on screen too, and the board is not squeezed away.
+        expect(r.move.top).toBeGreaterThanOrEqual(0);
+        expect(r.board.height).toBeGreaterThanOrEqual(200);
+      });
+    }
+  }
 });

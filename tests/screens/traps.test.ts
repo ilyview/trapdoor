@@ -23,7 +23,13 @@ interface Fake3d extends BoardView {
   destroyed: boolean;
   setAccent(t: 'gold' | 'trap'): void;
 }
-const three = vi.hoisted(() => ({ mode: 'ok' as 'ok' | 'fail', boards: [] as unknown[] }));
+const three = vi.hoisted(() => ({
+  mode: 'ok' as 'ok' | 'fail',
+  boards: [] as unknown[],
+  /** When set, setPosition to this FEN stays pending until `land()` is called. */
+  holdFen: null as string | null,
+  land: null as null | (() => void),
+}));
 vi.mock('../../src/board3d/three-board', () => ({
   createThreeBoard: async (host: HTMLElement) => {
     if (three.mode === 'fail') throw new Error('no WebGL renderer');
@@ -41,9 +47,11 @@ vi.mock('../../src/board3d/three-board', () => ({
           b.shots.push(p);
         },
       },
-      async setPosition(fen) {
+      setPosition(fen) {
         b.fen = fen;
         root.dataset.fen = fen;
+        if (fen !== three.holdFen) return Promise.resolve();
+        return new Promise<void>((resolve) => (three.land = resolve));
       },
       setArrows() {},
       setHighlight(sq: string | null, tone: HighlightTone = 'hint') {
@@ -74,6 +82,8 @@ beforeEach(() => {
   reduce = true;
   three.mode = 'ok';
   three.boards = [];
+  three.holdFen = null;
+  three.land = null;
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (q: string) =>
       ({
@@ -111,6 +121,7 @@ const settle = async (turns = 8) => {
 
 const lasker = albin.traps[0];
 const P = lasker.punchlinePly;
+const noteShown = (el: HTMLElement) => !el.querySelector<HTMLElement>('.traps__note')!.hidden;
 const total = ALL_OPENINGS.reduce((n, o) => n + o.traps.length, 0);
 
 describe('helpers', () => {
@@ -252,6 +263,33 @@ describe('Gambit Room: the theatre without WebGL (2D step-through)', () => {
   });
 });
 
+describe('Gambit Room: the 2D theatre with motion (no WebGL)', () => {
+  it('Play runs the beats on the 2D board and lands on the punchline with the caption', async () => {
+    reduce = false;
+    vi.useFakeTimers();
+    const { el } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
+    const root = el.querySelector<HTMLElement>('.traps')!;
+    const play = el.querySelector<HTMLButtonElement>('.traps__replay')!;
+    expect(play.textContent).toBe('Play');
+    expect(root.dataset.state).toBe('idle');
+    play.click();
+    expect(root.dataset.state).toBe('playing');
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(Number(root.dataset.n)).toBeGreaterThan(0);
+    expect(noteShown(el)).toBe(false);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(root.dataset.state).toBe('done');
+    expect(root.dataset.n).toBe(String(P + 1));
+    expect(el.querySelector('.tb-board')!.getAttribute('data-fen')).toBe(fenAfter(lasker.moves, P + 1));
+    expect(root.classList.contains('traps--dark')).toBe(true);
+    expect(el.querySelector('.tb-ring')!.getAttribute('data-square')).toBe('g1');
+    expect(noteShown(el)).toBe(true);
+    expect(el.querySelector('.traps__caption')!.textContent).toBe(lasker.caption);
+    expect(play.textContent).toBe('Replay');
+    expect(three.boards).toHaveLength(0);
+  });
+});
+
 describe('Gambit Room: the 3D theatre', () => {
   it('with WebGL and motion, loads the 3D board, plays the beats and ends dark on the punchline', async () => {
     gl.ok = true;
@@ -304,6 +342,51 @@ describe('Gambit Room: the 3D theatre', () => {
     const at = b.fen;
     await vi.advanceTimersByTimeAsync(13_000);
     expect(b.fen).toBe(at);
+  });
+
+  it('the caption waits for the piece to land and the stage to go dark (sequence)', async () => {
+    gl.ok = true;
+    reduce = false;
+    three.holdFen = fenAfter(lasker.moves, P + 1);
+    vi.useFakeTimers();
+    const { el } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
+    const root = el.querySelector<HTMLElement>('.traps')!;
+    await vi.advanceTimersByTimeAsync(13_000);
+    // The punchline's move is under way: listed, but not yet said, and no caption.
+    expect(root.dataset.n).toBe(String(P + 1));
+    expect(three.land).not.toBeNull();
+    expect(root.classList.contains('traps--dark')).toBe(false);
+    expect(noteShown(el)).toBe(false);
+    expect(el.querySelector('.traps__move')!.textContent).toBe('7. Ke2');
+    expect(el.querySelector('.traps__kicker')!.classList.contains('is-trap')).toBe(false);
+    three.land!();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(root.classList.contains('traps--dark')).toBe(true);
+    expect(noteShown(el)).toBe(true);
+    expect(el.querySelector('.traps__move')!.textContent).toBe('7… fxg1=N+');
+    expect(el.querySelector('.traps__kicker')!.textContent).toContain('The punchline');
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(root.dataset.state).toBe('done');
+    expect(noteShown(el)).toBe(true);
+  });
+
+  it('the caption waits for the piece to land on a step to the punchline too', async () => {
+    gl.ok = true;
+    reduce = false;
+    three.holdFen = fenAfter(lasker.moves, P + 1);
+    const { el } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
+    await settle();
+    expect(three.boards).toHaveLength(1);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    const root = el.querySelector<HTMLElement>('.traps')!;
+    expect(root.dataset.n).toBe(String(P + 1));
+    expect(noteShown(el)).toBe(false);
+    expect(root.classList.contains('traps--dark')).toBe(false);
+    three.land!();
+    await settle(2);
+    expect(root.classList.contains('traps--dark')).toBe(true);
+    expect(noteShown(el)).toBe(true);
+    expect((three.boards[0] as Fake3d).hint).toBe('g1');
   });
 
   it('if the 3D board cannot start, the 2D step-through stays with the one-line note', async () => {

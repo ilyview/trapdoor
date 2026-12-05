@@ -191,7 +191,7 @@ function mountGallery(el: HTMLElement, ctx: AppContext, current: Opening | null)
   );
   const root = h(
     'div',
-    { class: 'tgal', 'data-opening': current?.id },
+    { class: 'tgal', 'data-opening': current?.id, 'data-count': count },
     h(
       'header',
       { class: 'tgal__head' },
@@ -359,11 +359,27 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
   let run: AbortController | null = null;
   let unmounted = false;
 
+  /**
+   * Lights out (or back up). The punchline's words wait for this: the piece lands, the
+   * stage goes dark, then the move and the caption are revealed.
+   */
   function setDark(on: boolean): void {
+    const was = dark;
     dark = on;
     root.classList.toggle('traps--dark', on);
     board.setAccent?.(on ? 'trap' : 'gold');
     board.setHighlight(on ? punchSq : null, 'hint');
+    if (on === was) return;
+    renderTeach();
+    renderNote();
+    if (on && n === END) revealNote();
+  }
+
+  /** On a phone the caption may sit below the fold: bring it up clear of the sticky buttons. */
+  function revealNote(): void {
+    if (typeof note.scrollIntoView !== 'function' || typeof window.matchMedia !== 'function') return;
+    if (!window.matchMedia('(max-width: 1023.98px)').matches) return;
+    note.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
   }
 
   /** Which camera shot the 3D stage is on (close shots soften the canvas edges). */
@@ -379,6 +395,8 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
   // ---------- rendering ----------
   function renderTeach(): void {
     kicker.classList.remove('is-trap');
+    // Until the stage is dark the punchline's move stays unsaid: the previous ply holds the stage.
+    const n = shownPly();
     if (n === 0) {
       kickerName.hidden = true;
       kickerText.textContent = `Gambit Room · You play ${sideName(o.side)}`;
@@ -407,8 +425,13 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
     }
   }
 
+  /** The ply count the words under the board describe (the punchline only once it is dark). */
+  function shownPly(): number {
+    return n === END && !dark ? END - 1 : n;
+  }
+
   function renderNote(): void {
-    note.hidden = n !== END;
+    note.hidden = !(n === END && dark);
     if (mistake === null) {
       noteTitle.textContent = against ? 'Watch out for this' : 'The trap';
       return;
@@ -488,11 +511,19 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
     const punchFen = path.fens[END];
     const target = board;
     // The stage goes dark once the punchline's move has landed (the hero camera is still diving).
-    const view: StageBoard = Object.create(target) as StageBoard;
-    view.setPosition = (fen, opts) => {
-      const done = target.setPosition(fen, opts);
-      if (fen === punchFen) void done.then(() => my === gen && board === target && setDark(true));
-      return done;
+    const view: StageBoard = {
+      camera: target.camera,
+      setPosition(fen, opts) {
+        const done = target.setPosition(fen, opts);
+        if (fen === punchFen) void done.then(() => my === gen && board === target && setDark(true));
+        return done;
+      },
+      setArrows: (a) => target.setArrows(a),
+      setHighlight: (sq, tone) => target.setHighlight(sq, tone),
+      setOrientation: (side) => target.setOrientation(side),
+      setInteractive: (on) => target.setInteractive(on),
+      onMove: (cb) => target.onMove(cb),
+      destroy: () => target.destroy(),
     };
     await playSequence(view, beatsFor(trap), path, {
       reducedMotion: false,
