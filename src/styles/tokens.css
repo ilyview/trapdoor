@@ -54,7 +54,7 @@
   --motion-piece-duration: 280ms;
   --motion-piece-ease: cubic-bezier(0.2,0.8,0.2,1);
   --motion-spotlight-duration: 420ms;
-  --motion-spotlight-ease: cubic-bezier(0.3,0,0.1,1);
+  --motion-spotlight-ease: cubic-bezier(0.2,0,0,1);
 
   /* Fonts */
   --font-sans: 'Geist Sans', 'Geist', system-ui, sans-serif;

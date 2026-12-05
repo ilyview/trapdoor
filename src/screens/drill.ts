@@ -14,7 +14,11 @@ import '../ui/drill.css';
 import { findLine, lineLabel, missing, moveLabel, openingFamily, reducedMotion, walk, type Walk } from './explore';
 import { placeholder } from './placeholder';
 
-/** Pause before the opponent's reply (and before a revealed answer) plays. 0 with reduced motion. */
+/**
+ * Pause before the opponent's reply (and before a revealed answer) plays. It is time,
+ * not movement, so it stays with reduced motion (the pieces still jump): it keeps the
+ * "Correct" moment and keeps your move apart from the reply.
+ */
 export const BEAT_MS = 500;
 /** A card whose interval reaches this many days counts as mastered (as in srs/schedule). */
 export const MASTERED_DAYS = 21;
@@ -431,7 +435,7 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
       }, ms);
       timers.add(t);
     });
-  const beat = () => (reducedMotion() ? 0 : BEAT_MS);
+  const beat = () => BEAT_MS;
 
   const isPlayerPly = (i: number) => i % 2 === (player === 'white' ? 0 : 1);
   const playerTotal = () => target.plies.filter((_, i) => isPlayerPly(i)).length;

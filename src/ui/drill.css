@@ -178,7 +178,7 @@
   color: var(--color-text-primary);
 }
 
-/* ---------- line mastered: a gold accent and one slow sweep of light ---------- */
+/* ---------- line mastered: a gold accent and one quick sweep of light (700 ms, ease-out) ---------- */
 .drill__mastered {
   position: relative;
   display: inline-flex;
@@ -223,7 +223,7 @@
 
 /* The review that first crosses into mastery gets one sweep of light over the pill... */
 .drill--mastered-first .drill__mastered::after {
-  animation: drill-sweep 1600ms var(--motion-spotlight-ease) 360ms both;
+  animation: drill-sweep 700ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
 }
 
 /* ...and the grade itself catches the light once. */
@@ -238,7 +238,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: drill-shine 1600ms var(--motion-spotlight-ease) 360ms both;
+  animation: drill-shine 700ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
 }
 
 @keyframes drill-sweep {
