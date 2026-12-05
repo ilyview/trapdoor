@@ -37,6 +37,22 @@ export function pieceUrl(code: string): string {
   return `${import.meta.env.BASE_URL}pieces/${code}.svg`;
 }
 
+const PIECE_CODES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
+/** Held so the decoded images stay in the cache for the page's life. */
+let preloaded: HTMLImageElement[] | null = null;
+
+/** Fetch and decode the twelve piece images once, so a new piece node never waits for one. */
+function preloadPieces(): void {
+  if (preloaded || typeof Image !== 'function') return;
+  preloaded = PIECE_CODES.map((code) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = pieceUrl(code);
+    img.decode?.().catch(() => {});
+    return img;
+  });
+}
+
 function el<K extends keyof SVGElementTagNameMap>(
   tag: K,
   attrs: Record<string, string | number> = {},
@@ -75,6 +91,7 @@ interface DragState {
  */
 export function createSvgBoard(host: HTMLElement): BoardView {
   const uid = `tb-${++instanceCount}`;
+  preloadPieces();
 
   // ---------- DOM ----------
   const root = document.createElement('div');
@@ -271,13 +288,45 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     return g;
   }
 
+  /**
+   * Show `next` at once (reduced motion, restores, a flip). Diffed by square: a piece that
+   * stays keeps its node, and a piece that moved reuses the node it left, so its image is
+   * never refetched or redecoded and the board never shows an empty frame.
+   */
   function renderPiecesInstant(next: Map<string, string>) {
-    piecesLayer.replaceChildren();
-    pieceEls.clear();
+    if (animTimer !== undefined) {
+      clearTimeout(animTimer);
+      timers.delete(animTimer);
+      animTimer = undefined;
+    }
+    root.classList.remove('tb-board--animating');
+    const freed: [string, SVGGElement][] = [];
+    for (const [sq, g] of [...pieceEls]) {
+      if (next.get(sq) !== g.getAttribute('data-piece')) {
+        pieceEls.delete(sq);
+        freed.push([sq, g]);
+      }
+    }
     for (const [sq, code] of next) {
-      const g = makePiece(sq, code);
+      if (pieceEls.has(sq)) continue;
+      const i = freed.findIndex(([, g]) => g.getAttribute('data-piece') === code);
+      let g: SVGGElement;
+      if (i >= 0) {
+        g = freed.splice(i, 1)[0][1];
+        g.setAttribute('data-square', sq);
+      } else {
+        g = makePiece(sq, code);
+        piecesLayer.append(g);
+      }
       pieceEls.set(sq, g);
-      piecesLayer.append(g);
+    }
+    const kept = new Set(pieceEls.values());
+    for (const g of [...piecesLayer.children] as SVGGElement[]) if (!kept.has(g)) g.remove();
+    for (const [sq, g] of pieceEls) {
+      const { x, y } = squareXY(sq, orientation);
+      g.style.transform = translate(x, y);
+      g.style.opacity = '';
+      g.classList.remove('tb-piece--moving', 'tb-piece--captured');
     }
     display = new Map(next);
     updateLabels();
@@ -334,6 +383,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     };
     const fadeIns: SVGGElement[] = [];
     const moving: SVGGElement[] = [];
+    const slides: [SVGGElement, string][] = [];
     for (const [sq, code] of added) {
       let best = -1;
       removed.forEach(([from, c], i) => {
@@ -346,8 +396,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
         g.setAttribute('data-square', sq);
         piecesLayer.append(g); // moving piece paints above the one it lands on
         moving.push(g);
-        const { x, y } = squareXY(sq, orientation);
-        g.style.transform = translate(x, y);
+        slides.push([g, sq]);
         pieceEls.set(sq, g);
       } else {
         const g = makePiece(sq, code);
@@ -364,10 +413,14 @@ export function createSvgBoard(host: HTMLElement): BoardView {
       later(() => g.remove(), ms);
     }
     markMoving([...moving, ...fadeIns], ms);
-    if (fadeIns.length) {
-      reflow();
-      for (const g of fadeIns) g.style.opacity = '';
+    // Re-appending a node drops its style history (a transition from where it was needs a
+    // style that was computed there), so take one reflow, then send pieces on their way.
+    if (fadeIns.length || slides.length) reflow();
+    for (const [g, sq] of slides) {
+      const { x, y } = squareXY(sq, orientation);
+      g.style.transform = translate(x, y);
     }
+    for (const g of fadeIns) g.style.opacity = '';
     display = new Map(next);
     updateLabels();
     return ms;
@@ -453,6 +506,27 @@ export function createSvgBoard(host: HTMLElement): BoardView {
     n.classList.add('is-on');
   }
 
+  /**
+   * A move's warm square wash. It never slides across the board (only the pool of light
+   * and the piece travel): at a new square it shows there and fades in (micro beat).
+   */
+  function setTint(n: SVGElement, transform: string | null, instant: boolean) {
+    if (transform === null) {
+      n.classList.remove('is-on');
+      delete n.dataset.at;
+      return;
+    }
+    if (n.classList.contains('is-on') && n.dataset.at === transform) return;
+    n.style.transition = 'none';
+    n.classList.remove('is-on');
+    n.style.transform = transform;
+    n.dataset.at = transform;
+    reflow();
+    if (instant) n.classList.add('is-on');
+    n.style.transition = '';
+    if (!instant) n.classList.add('is-on');
+  }
+
   function updateLights(instant = false) {
     const centre = (sq: string) => {
       const { x, y } = squareXY(sq, orientation);
@@ -469,7 +543,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
         setLight(glows[1], translate(q.x, q.y, SPOT.focus.glow), instant);
         setLight(holes[1], translate(q.x, q.y, SPOT.focus.second), instant);
       } else off(glows[1], holes[1]);
-      off(...tints);
+      tints.forEach((t) => setTint(t, null, instant));
     } else if (lastMove) {
       const a = centre(lastMove[0]);
       const b = centre(lastMove[1]);
@@ -496,7 +570,7 @@ export function createSvgBoard(host: HTMLElement): BoardView {
       setLight(holes[0], `translate(${cx}px, ${cy}px) rotate(${angle.toFixed(2)}deg) scale(${along.toFixed(3)}, ${pool})`, instant);
       lastMove.forEach((sq, i) => {
         const { x, y } = squareXY(sq, orientation);
-        setLight(tints[i], translate(x, y), instant);
+        setTint(tints[i], translate(x, y), instant);
       });
       off(holes[1], ...glows);
     } else if (focus) {
@@ -504,10 +578,12 @@ export function createSvgBoard(host: HTMLElement): BoardView {
       const p = centre(focus);
       const { x, y } = squareXY(focus, orientation);
       setLight(holes[0], translate(p.x, p.y, SPOT.focus.pool), instant);
-      setLight(tints[0], translate(x, y), instant);
-      off(holes[1], tints[1], ...glows);
+      setTint(tints[0], translate(x, y), instant);
+      setTint(tints[1], null, instant);
+      off(holes[1], ...glows);
     } else {
-      off(...holes, ...glows, ...tints);
+      off(...holes, ...glows);
+      tints.forEach((t) => setTint(t, null, instant));
     }
     root.classList.toggle('tb-board--lights-out', !!hint);
     root.classList.toggle('tb-board--spot', !hint && (!!lastMove || !!focus));

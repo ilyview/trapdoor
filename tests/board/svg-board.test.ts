@@ -535,6 +535,38 @@ describe('animation', () => {
     expect(knight.classList.contains('tb-piece--moving')).toBe(false);
   });
 
+  it('an instant setPosition keeps every unchanged piece node and moves the one that moved', async () => {
+    mockReducedMotion(true);
+    const h = await mount();
+    const before = new Map([...h.el.querySelectorAll<SVGGElement>('.tb-piece')].map((g) => [g.dataset.square!, g]));
+    const imgs = [...h.el.querySelectorAll('.tb-piece__img')];
+    const c = new Chess();
+    c.move('Nf3');
+    await h.board.setPosition(c.fen(), { lastMove: ['g1', 'f3'], animate: true });
+    for (const [sq, g] of before) if (sq !== 'g1') expect(pieceOn(h, sq)).toBe(g);
+    // The knight keeps its node (and its already-decoded image): no new image is created.
+    expect(pieceOn(h, 'f3')).toBe(before.get('g1'));
+    expect(pieceOn(h, 'g1')).toBeNull();
+    expect([...h.el.querySelectorAll('.tb-piece__img')]).toEqual(imgs);
+    // A restore to the start (instant, not animated) is diffed the same way.
+    await h.board.setPosition(START);
+    for (const [sq, g] of before) expect(pieceOn(h, sq)).toBe(g);
+    expect(h.el.querySelectorAll('.tb-piece')).toHaveLength(32);
+  });
+
+  it('an instant capture removes the taken piece and keeps the rest', async () => {
+    mockReducedMotion(true);
+    const cap = new Chess('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1');
+    const h = await mount(cap.fen());
+    const pawn = pieceOn(h, 'e4');
+    const king = pieceOn(h, 'e1');
+    cap.move('exd5');
+    await h.board.setPosition(cap.fen(), { animate: true });
+    expect(pieceOn(h, 'd5')).toBe(pawn);
+    expect(pieceOn(h, 'e1')).toBe(king);
+    expect(h.el.querySelectorAll('.tb-piece')).toHaveLength(3);
+  });
+
   it('slides the rook when castling and fades captured pieces', async () => {
     mockReducedMotion(false);
     const h = await mount(CASTLE);

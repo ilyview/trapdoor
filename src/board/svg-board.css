@@ -95,6 +95,8 @@
 .tb-light.is-on { opacity: 1; }
 
 .tb-tint { fill: var(--color-board-spotlight); }
+/* The move's squares fade in where they are; only the pool of light and the piece travel. */
+.tb-light.tb-tint { transition: opacity var(--motion-micro-duration) var(--motion-micro-ease); }
 
 /* Everything outside the light falls into shadow. */
 .tb-dim {
@@ -196,6 +198,7 @@
 @media (prefers-reduced-motion: reduce) {
   /* No motion: the spotlight, dim and flashes show their state instantly. */
   .tb-light,
+  .tb-light.tb-tint,
   .tb-dim,
   .tb-ring { transition: none; }
   .tb-flash--error rect,
