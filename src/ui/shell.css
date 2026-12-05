@@ -196,10 +196,22 @@
   z-index: 10;
   display: flex;
   padding: 0 var(--space-1) env(safe-area-inset-bottom);
-  background: color-mix(in srgb, var(--color-stage-1) 88%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  backdrop-filter: blur(18px) saturate(1.2);
+  /* Opaque: nothing that scrolls under it shows through. */
+  background: var(--color-stage-1);
   box-shadow: 0 -1px 0 var(--color-line-hairline);
+}
+
+/* Whatever scrolls down to the bar fades into the stage just above it, so no sliver of
+   a chip sits on its edge beside the active tab's mark. */
+.tabbar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: var(--space-3); /* the sticky Back / Next bars keep this much padding below their buttons */
+  background: linear-gradient(to top, var(--color-stage-0), transparent);
+  pointer-events: none;
 }
 
 .tabbar__item {
@@ -232,6 +244,11 @@
 .tabbar__item[aria-current='page'] { color: var(--color-text-primary); }
 .tabbar__item[aria-current='page']::before { background: var(--color-accent-gold); }
 .tabbar__item:focus-visible { outline-offset: -2px; }
+
+/* Short phones: the sticky bars keep 8 px under their buttons. */
+@media (max-height: 760px) {
+  .tabbar::before { height: var(--space-2); }
+}
 
 /* ---------- toast ---------- */
 .toasts {

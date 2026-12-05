@@ -546,15 +546,20 @@
 
   .explore__teach { margin-top: var(--space-2); }
 
-  /* Back / Next stay within thumb reach, just above the tab bar. */
+  /* Back / Next stay within thumb reach, just above the tab bar, on an opaque ground
+     (what scrolls under them is hidden, not seen through the outlined Back). */
   .explore__nav {
     position: sticky;
     bottom: calc(var(--tabbar-height, 64px) + env(safe-area-inset-bottom));
     z-index: 5;
-    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0;
+    margin: 0 calc(-1 * var(--space-3));
     padding: var(--space-2) var(--space-5) var(--space-3);
-    background: linear-gradient(to top, var(--color-stage-0) 75%, transparent);
+    background: var(--color-stage-0);
+    box-shadow: 0 -1px 0 var(--color-line-hairline);
   }
+
+  .explore__nav .btn--secondary { background: var(--color-stage-0); }
+  .explore__nav .btn--secondary:hover { background: var(--color-stage-2); }
 
   /* The list becomes one sideways strip; rows and notes dissolve into it. */
   .mlist {
@@ -582,6 +587,12 @@
 
   .linechip,
   .trapmark { flex: none; min-height: 44px; white-space: nowrap; margin-inline: var(--space-1); }
+}
+
+/* Short phones: Next sits right under the idea, so the stepping hint would only peek
+   out from behind it. */
+@media (max-width: 1023.98px) and (max-height: 720px) {
+  .explore__hint { display: none; }
 }
 
 /* ---------- desktop: the comp's three zones ---------- */
