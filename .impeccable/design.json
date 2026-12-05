@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T15:30:00Z",
+  "title": "Design System: Trapdoor",
+  "extensions": {
+    "colorMeta": {
+      "gold": { "role": "primary", "displayName": "Limelight Gold", "canonical": "#f6d28a", "tonalRamp": ["#2b2210", "#4d3c1c", "#715a2b", "#957a3d", "#b99a52", "#d9b46a", "#f6d28a", "#fbeac4"] },
+      "gold-deep": { "role": "primary", "displayName": "Brass", "canonical": "#d9b46a", "tonalRamp": ["#271f0f", "#473819", "#695227", "#8c6f36", "#af8f48", "#d9b46a", "#ecd09b", "#f8e9c9"] },
+      "trap-text": { "role": "secondary", "displayName": "Trap Ember", "canonical": "#ff7a6e", "tonalRamp": ["#2e0f0c", "#511812", "#7a231b", "#a33128", "#d8443a", "#ff7a6e", "#ffaba3", "#ffd9d5"] },
+      "stage-0": { "role": "neutral", "displayName": "Stage Black", "canonical": "#0b0a0a", "tonalRamp": ["#0b0a0a", "#121010", "#1a1715", "#24201d", "#2a231d", "#4d4640", "#8f8579", "#f1ece3"] },
+      "board-light": { "role": "neutral", "displayName": "Pale Stone", "canonical": "#a1978c", "tonalRamp": ["#2d2824", "#4d4640", "#6b635a", "#837a70", "#a1978c", "#bab1a7", "#d3ccc4", "#ebe7e1"] },
+      "annotation": { "role": "neutral", "displayName": "Limelight White", "canonical": "#fff1cf", "tonalRamp": ["#3a3426", "#595037", "#7d7149", "#a39560", "#c9b97d", "#e6d6a2", "#fff1cf", "#fffaee"] }
+    },
+    "typographyMeta": {
+      "move": { "displayName": "Move", "purpose": "The move being taught, in gold, under the board." },
+      "idea": { "displayName": "Idea", "purpose": "One plain sentence of why the move is played." },
+      "notation": { "displayName": "Notation", "purpose": "Move lists and inline moves in Geist Mono." },
+      "label": { "displayName": "Label", "purpose": "ECO codes and rail group headings, mono uppercase." }
+    },
+    "shadows": [
+      { "name": "board-frame-fall", "value": "inset 0 1px 0 rgba(255,255,255,0.1), 0 50px 100px #0b0a0a", "purpose": "The framed board: a lit top edge and one long black fall into the stage." },
+      { "name": "sheet-fall", "value": "inset 0 1px 0 rgba(255,255,255,0.08), 0 -24px 48px -16px #0b0a0a", "purpose": "Phone opening sheet rising from the bottom edge." },
+      { "name": "hairline-inset", "value": "inset 0 0 0 1px rgba(255,255,255,0.14)", "purpose": "Quiet controls (secondary button, chips, tags) outlined without a border." },
+      { "name": "mastered-glow", "value": "0 0 8px #f6d28a", "purpose": "The only gold glow: the mastered-line sweep." },
+      { "name": "stage-glow", "value": "radial-gradient(closest-side, #2a231d, #181311 55%, #0b0a0a 85%, transparent)", "purpose": "Warm floor light behind the board, 41.5% bleed beyond its edges." }
+    ],
+    "motion": [
+      { "name": "micro", "value": "140ms cubic-bezier(0.2,0,0,1)", "purpose": "Hover, colour and arrow nudges." },
+      { "name": "panel", "value": "220ms cubic-bezier(0.2,0,0,1)", "purpose": "View cross-fade (leaving view 65% of this)." },
+      { "name": "piece", "value": "280ms cubic-bezier(0.2,0.8,0.2,1)", "purpose": "Pieces sliding between squares." },
+      { "name": "spotlight", "value": "420ms cubic-bezier(0.2,0,0,1)", "purpose": "The signature: the light pool, dim mask, hint ring and Gambit Room dimming." },
+      { "name": "wrong-flash", "value": "400ms ease-out", "purpose": "Red flash on a wrong Drill move." },
+      { "name": "ok-flash", "value": "560ms ease-out", "purpose": "Gold pulse on a right Drill move (a still flash under reduced motion)." },
+      { "name": "trap-reveal", "value": "520ms cubic-bezier(0.2,0,0,1), note delayed 180ms", "purpose": "Punchline move and red caption rising 6px into place." },
+      { "name": "gambit-sequence", "value": "open hold 300ms; lead holds 140-360ms; slow approach 650ms for the last 2 plies; camera 700ms (punchline 1.4x); punchline hold 2600ms", "purpose": "Timing of a trap playing on the 3D stage (src/traps/beats.ts). Reduced motion zeroes every hold and the camera cuts." },
+      { "name": "reduced-motion", "value": "all four duration tokens collapse to 0ms", "purpose": "Spotlight, dim and flashes show their state instantly." }
+    ],
+    "breakpoints": [
+      { "name": "narrow-phone", "value": "400px" },
+      { "name": "rail", "value": "1024px" },
+      { "name": "short-phone", "value": "max-height 720px / 760px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "The one gold action per screen.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Next move <span class=\"ds-arrow\">&rarr;</span></button>",
+      "css": ".ds-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:52px; padding:12px 24px; border:0; border-radius:14px; font:500 16px/24px 'Geist Sans','Geist',system-ui,sans-serif; cursor:pointer; transition:background-color 140ms cubic-bezier(0.2,0,0,1), transform 140ms cubic-bezier(0.2,0,0,1); } .ds-btn-primary { background:#f6d28a; color:#0b0a0a; } .ds-btn-primary:hover { background:#d9b46a; } .ds-btn-primary:active { transform:translateY(1px); } .ds-btn:focus-visible { outline:2px solid #f6d28a; outline-offset:2px; } .ds-arrow { transition:transform 140ms cubic-bezier(0.2,0,0,1); } .ds-btn:hover .ds-arrow { transform:translateX(2px); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "custom",
+      "refersTo": "button-secondary",
+      "description": "Quiet hairline-outlined action next to the gold one (Back, or Next when a drill is due).",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Back</button>",
+      "css": ".ds-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:52px; padding:12px 24px; border:0; border-radius:14px; background:transparent; font:500 16px/24px 'Geist Sans','Geist',system-ui,sans-serif; cursor:pointer; transition:background-color 140ms cubic-bezier(0.2,0,0,1); } .ds-btn-secondary { color:#f1ece3; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.14); } .ds-btn-secondary:hover { background:#1a1715; } .ds-btn:focus-visible { outline:2px solid #f6d28a; outline-offset:2px; }"
+    },
+    {
+      "name": "Segmented Tabs",
+      "kind": "nav",
+      "refersTo": "seg-tab",
+      "description": "Desktop mode switch above the board; the active tab inverts to warm white.",
+      "html": "<div class=\"ds-seg\"><a class=\"ds-seg-tab\" aria-current=\"page\" href=\"#\">Explore</a><a class=\"ds-seg-tab\" href=\"#\">Drill</a><a class=\"ds-seg-tab\" href=\"#\">Gambit Room</a></div>",
+      "css": ".ds-seg { display:inline-flex; gap:4px; padding:4px; border-radius:14px; background:rgba(255,255,255,0.04); box-shadow:inset 0 0 0 1px rgba(255,255,255,0.07); } .ds-seg-tab { display:inline-flex; align-items:center; min-height:32px; padding:8px 20px; border-radius:10px; font:400 14px/16px 'Geist Sans','Geist',system-ui,sans-serif; color:#a39888; text-decoration:none; transition:background-color 140ms cubic-bezier(0.2,0,0,1), color 140ms cubic-bezier(0.2,0,0,1); } .ds-seg-tab:hover { color:#f1ece3; } .ds-seg-tab[aria-current='page'] { background:#f1ece3; color:#0b0a0a; font-weight:600; } .ds-seg-tab:focus-visible { outline:2px solid #f6d28a; outline-offset:2px; }"
+    },
+    {
+      "name": "Opening Row",
+      "kind": "nav",
+      "refersTo": "opening-row",
+      "description": "Rail row: name, learned/total count, 3 px gold progress; the current row is lit.",
+      "html": "<a class=\"ds-orow ds-orow-current\" href=\"#\"><span class=\"ds-orow-top\"><span class=\"ds-orow-name\">Italian Game</span><span class=\"ds-orow-count\">6/9</span></span><span class=\"ds-progress\"><span style=\"width:66%\"></span></span></a>",
+      "css": ".ds-orow { display:flex; flex-direction:column; justify-content:center; gap:8px; min-height:48px; padding:8px 12px; border-radius:10px; color:#f1ece3; text-decoration:none; box-shadow:inset 0 0 0 1px transparent; transition:background-color 140ms cubic-bezier(0.2,0,0,1); } .ds-orow:hover { background:#1a1715; } .ds-orow-current { background:linear-gradient(90deg,#2a231d,#1a1715); box-shadow:inset 0 0 0 1px rgba(217,180,106,0.25); } .ds-orow-top { display:flex; align-items:center; gap:8px; } .ds-orow-name { flex:1; font:400 15px/22px 'Geist Sans','Geist',system-ui,sans-serif; } .ds-orow-count { font:500 12px/16px 'Geist Mono',ui-monospace,monospace; color:#8f8579; font-variant-numeric:tabular-nums; } .ds-progress { display:flex; height:3px; border-radius:999px; background:rgba(255,255,255,0.07); overflow:hidden; } .ds-progress span { background:#d9b46a; } .ds-orow:focus-visible { outline:2px solid #f6d28a; outline-offset:2px; }"
+    },
+    {
+      "name": "Move Cells",
+      "kind": "custom",
+      "refersTo": "move-cell",
+      "description": "Mono move list; the current ply is gold-filled, a trap origin carries a red dot.",
+      "html": "<div class=\"ds-mrow\"><span class=\"ds-mnum\">4.</span><button class=\"ds-mv\">Ng5</button><button class=\"ds-mv ds-mv-current\">Nxe5</button></div>",
+      "css": ".ds-mrow { display:grid; grid-template-columns:40px 1fr 1fr; align-items:center; font:400 15px/24px 'Geist Mono',ui-monospace,monospace; } .ds-mnum { padding:3px 8px; color:#8f8579; } .ds-mv { position:relative; min-height:30px; padding:3px 8px; border:0; border-radius:6px; background:transparent; color:#c4bcb0; font:inherit; text-align:left; cursor:pointer; transition:background-color 140ms cubic-bezier(0.2,0,0,1), color 140ms cubic-bezier(0.2,0,0,1); } .ds-mv:hover { background:#24201d; color:#f1ece3; } .ds-mv-current { background:#f6d28a; color:#0b0a0a; font-weight:600; } .ds-mv:focus-visible { outline:2px solid #f6d28a; outline-offset:2px; }"
+    },
+    {
+      "name": "Trap Note",
+      "kind": "card",
+      "refersTo": "trap-note",
+      "description": "The red note: the only place red text and a red outline appear together.",
+      "html": "<div class=\"ds-trapnote\"><span class=\"ds-trapnote-title\">Trap ahead</span><span class=\"ds-trapnote-text\">If Black grabs the pawn, Qxf7 ends the game.</span></div>",
+      "css": ".ds-trapnote { display:flex; flex-direction:column; gap:4px; padding:12px 16px; border-radius:10px; background:rgba(216,68,58,0.1); box-shadow:inset 0 0 0 1px rgba(216,68,58,0.55); font:400 14px/20px 'Geist Sans','Geist',system-ui,sans-serif; } .ds-trapnote-title { color:#ff7a6e; font-weight:500; } .ds-trapnote-text { color:#f1ece3; }"
+    },
+    {
+      "name": "Due Card",
+      "kind": "card",
+      "refersTo": "due-card",
+      "description": "Rail footer: what is due tonight, on 4% white with a hairline.",
+      "html": "<a class=\"ds-due\" href=\"#\"><span class=\"ds-due-count\">7 lines due</span><span class=\"ds-due-sub\">about 6 minutes</span></a>",
+      "css": ".ds-due { display:flex; flex-direction:column; gap:4px; padding:16px 20px; border-radius:14px; background:rgba(255,255,255,0.032); box-shadow:inset 0 0 0 1px rgba(255,255,255,0.064); color:#f1ece3; text-decoration:none; transition:background-color 140ms cubic-bezier(0.2,0,0,1); } .ds-due:hover { background:#1a1715; } .ds-due-count { font:600 30px/36px 'Geist Sans','Geist',system-ui,sans-serif; letter-spacing:-0.02em; } .ds-due-sub { font:400 14px/20px 'Geist Sans','Geist',system-ui,sans-serif; color:#a39888; } .ds-due:focus-visible { outline:2px solid #f6d28a; outline-offset:2px; }"
+    },
+    {
+      "name": "Switch",
+      "kind": "input",
+      "refersTo": "switch-on",
+      "description": "Settings toggle: stage-toned track, gold when on.",
+      "html": "<label class=\"ds-switch\"><input type=\"checkbox\" checked><span class=\"ds-track\"><span class=\"ds-thumb\"></span></span></label>",
+      "css": ".ds-switch { position:relative; display:inline-flex; min-height:44px; align-items:center; cursor:pointer; } .ds-switch input { position:absolute; opacity:0; width:44px; height:26px; margin:0; } .ds-track { position:relative; width:44px; height:26px; border-radius:999px; background:#24201d; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.14); transition:background-color 140ms cubic-bezier(0.2,0,0,1); } .ds-thumb { position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#a39888; transition:transform 140ms cubic-bezier(0.2,0,0,1), background-color 140ms cubic-bezier(0.2,0,0,1); } .ds-switch input:checked + .ds-track { background:#f6d28a; box-shadow:none; } .ds-switch input:checked + .ds-track .ds-thumb { transform:translateX(18px); background:#0b0a0a; } .ds-switch input:focus-visible + .ds-track { outline:2px solid #f6d28a; outline-offset:2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Limelight",
+    "overview": "Every lesson is a magic trick on a dark stage. The page is a smoked-glass near-black; the board sits in shadow; one warm spotlight falls on the squares that matter right now and everything else dims. The system is built so that light is the scarce resource: gold appears once per screen as the action or the current move, warm red appears only where a trap lives, and nothing else competes with the board.\n\nThe world is an Operate shell, not a marketing page. Density is calm and phone-first: the board is full width on a 360 px phone, with the move, its one-sentence idea and Next directly below; at 1024 px the shell becomes a left rail of openings, a centre stage with the framed board, and a right line panel. Regions are divided by tone, never by drawn borders or cards-in-cards. The 3D Gambit Room carries the one cinematic moment: at the punchline the page itself goes dark and the trap springs.",
+    "keyCharacteristics": [
+      "Stage tones step from #0b0a0a to #24201d; depth is tonal, not outlined.",
+      "One muted gold (#f6d28a) for the single primary action, the current move and progress.",
+      "Warm red (#ff7a6e text, #d8443a fill) reserved for traps and mistakes.",
+      "The signature move is the spotlight: a 420 ms pool of light that travels to the move's squares while the rest dims.",
+      "Annotations use one pure value, limelight white (#fff1cf), never tinted by colour.",
+      "Reduced motion is honoured everywhere by zeroing the duration tokens."
+    ],
+    "rules": [
+      { "name": "The One Gold Rule", "body": "Gold marks the single primary action or the current move on a screen, plus progress. If two things are gold, one of them is wrong.", "section": "colors" },
+      { "name": "The Red Is a Trap Rule", "body": "Red means a trap, refutation or error and nothing else. It is never decoration and never a button.", "section": "colors" },
+      { "name": "The Pure Annotation Rule", "body": "Arrows, target dots and hover washes are limelight white (#fff1cf) at varying opacity. Do not tint them per piece or per idea.", "section": "colors" },
+      { "name": "The Mono Is Notation Rule", "body": "Geist Mono is for moves, ECO codes and small system labels. Never for body copy or headings.", "section": "typography" },
+      { "name": "The Balance Rule", "body": "Titles use text-wrap: balance and explanations text-wrap: pretty; keep explanations to one plain sentence per move.", "section": "typography" },
+      { "name": "The Light, Not Shadow Rule", "body": "Depth is made by light pools (radial stage glow, spotlight, vignette) and tonal steps. No hard offset shadows, no coloured box shadows on cards.", "section": "elevation" },
+      { "name": "The Dark Falls Rule", "body": "At the Gambit Room punchline the rail, tabs and tab bar drop to 40% brightness, secondary text drops to 40% opacity, a vignette closes on the board, and the 2D ring turns trap red.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do divide regions by tone (stage-0 to stage-3) and inset hairlines, not borders or stacked cards.",
+      "Do take every colour, space, radius, duration and type size from the generated tokens in src/styles/tokens.css; edit design/figma-variables.json and regenerate with scripts/gen-tokens.mjs.",
+      "Do keep one gold element as the action or current move per screen, and one idea sentence per move.",
+      "Do move the spotlight (420 ms, cubic-bezier(0.2,0,0,1)) to the squares of the move or the square to find; dim the rest.",
+      "Do give every animation a reduced-motion state (the duration tokens collapse to 0 ms; Gambit Room holds become 0 and the screen steps by hand).",
+      "Do credit the Cardinal pieces and keep the app free and non-commercial while they ship."
+    ],
+    "donts": [
+      "Don't use a flat slate UI with a green-and-cream board or equal-weight panels.",
+      "Don't colour annotations; they stay limelight white.",
+      "Don't use red for anything but traps, refutations and mistakes.",
+      "Don't add hard offset shadows, neon, or a generic dashboard look.",
+      "Don't introduce another accent colour, a second display family or icon-font glyphs.",
+      "Don't monetise or relicense: the 2D pieces are the Lichess Cardinal set (CC BY-NC-SA 4.0), shipped unchanged and credited in CREDITS.md; Trapdoor must stay non-commercial while Cardinal is used."
+    ]
+  }
+}
