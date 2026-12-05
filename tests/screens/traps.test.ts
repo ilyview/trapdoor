@@ -315,8 +315,13 @@ describe('Gambit Room: the 3D theatre', () => {
     const b = three.boards[0] as Fake3d;
     expect(root.dataset.mode).toBe('3d');
     expect(root.dataset.state).toBe('playing');
-    expect(el.querySelector('.tb-board')).toBeNull();
+    // A crossfade, not a cut: the 3D canvas fades in over the 2D board, which then leaves.
+    expect(el.querySelector('.traps__board3d')!.classList.contains('board3d-in')).toBe(true);
+    expect(el.querySelector('.tb-board')!.classList.contains('board2d-out')).toBe(true);
     expect(el.querySelector<HTMLElement>('.traps__board-loading')!.hidden).toBe(true);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(el.querySelector('.tb-board')).toBeNull();
+    expect(el.querySelector('.traps__board3d')!.classList.contains('board3d-in')).toBe(false);
     await vi.advanceTimersByTimeAsync(13_000);
     expect(root.dataset.state).toBe('done');
     expect(root.dataset.n).toBe(String(P + 1));

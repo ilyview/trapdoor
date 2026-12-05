@@ -7,7 +7,7 @@ import type { Arrow, Opening, Ply, Side, Trap } from '../data/types';
 import { expectedSan, hintSquare, pickLine, startDrill, submit, type DrillState, type SubmitResult } from '../drill/engine';
 import { cardId, dueCards, newCard, review, type Card, type Grade } from '../srs/schedule';
 import { h } from '../ui/dom';
-import { loadingPill, start3d } from '../ui/lazy3d';
+import { loadingPill, reveal3d, start3d } from '../ui/lazy3d';
 import { openingPicker } from '../ui/sheet';
 import '../ui/explore.css';
 import '../ui/drill.css';
@@ -289,6 +289,7 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   let current: BoardView = createSvgBoard(boardHost);
   let kind: '2d' | '3d' = '2d';
   let slot3d: HTMLElement | null = null;
+  let finishReveal: (() => void) | null = null;
   let swapGen = 0;
   let unmounted = false;
   boardHost.append(boardLoading);
@@ -332,8 +333,8 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   };
   board.setInteractive(false);
 
-  /** Put `next` up in place of the current board, showing exactly what it showed. */
-  function adopt(next: BoardView): void {
+  /** Put `next` up in place of the current board, showing exactly what it showed; `retire` drops the old one. */
+  function adopt(next: BoardView, retire: (old: BoardView) => void = (old) => old.destroy()): void {
     const hadFocus = boardHost.contains(document.activeElement);
     next.setOrientation(shownState.orientation);
     if (shownState.fen) void next.setPosition(shownState.fen, { lastMove: shownState.lastMove });
@@ -343,7 +344,7 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     const old = current;
     current = next;
     attach(next);
-    old.destroy();
+    retire(old);
     if (hadFocus) focusBoard();
   }
 
@@ -361,6 +362,8 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   async function useBoard(mode: '2d' | '3d'): Promise<void> {
     const my = ++swapGen;
     boardLoading.hidden = true;
+    finishReveal?.();
+    finishReveal = null;
     if (mode === '2d') {
       kind = '2d';
       renderView();
@@ -383,8 +386,8 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
         b.destroy();
         return;
       }
-      adopt(b);
-      slot.classList.remove('drill__board3d--loading');
+      // The 3D canvas fades in over the 2D board, which leaves once it is covered.
+      adopt(b, (old) => (finishReveal = reveal3d(slot, 'drill__board3d', () => old.destroy())));
       boardLoading.hidden = true;
     } catch (err) {
       if (slot3d === slot) slot3d = null;
@@ -817,6 +820,7 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     unmounted = true;
     for (const t of timers) clearTimeout(t);
     timers.clear();
+    finishReveal?.();
     board.destroy();
     root.remove();
   };

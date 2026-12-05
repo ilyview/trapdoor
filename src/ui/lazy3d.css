@@ -39,3 +39,18 @@
 @media (prefers-reduced-motion: reduce) {
   .board-loading::before { animation: none; }
 }
+
+/* The 3D board comes up over the 2D one: it fades in on top while the 2D board fades
+   out beneath, then the 2D board leaves (reveal3d). Reduced motion: an instant swap. */
+.board3d-in {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity var(--motion-panel-duration) var(--motion-panel-ease);
+}
+.board3d-in--on { opacity: 1; }
+.board2d-out {
+  opacity: 0;
+  transition: opacity var(--motion-panel-duration) var(--motion-panel-ease);
+}

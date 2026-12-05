@@ -9,7 +9,7 @@ import { canUseWebGL, FALLBACK_NOTE, NO_WEBGL_NOTE } from '../board3d/webgl';
 import type { Opening, Side, Trap } from '../data/types';
 import { beatsFor } from '../traps/beats';
 import { h } from '../ui/dom';
-import { loadingPill, start3d } from '../ui/lazy3d';
+import { loadingPill, reveal3d, start3d } from '../ui/lazy3d';
 import '../ui/explore.css';
 import '../ui/traps.css';
 import { missing, moveLabel, openingFamily, reducedMotion, walk, type Walk } from './explore';
@@ -364,6 +364,8 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
   let gen = 0;
   let run: AbortController | null = null;
   let unmounted = false;
+  /** Ends the 2D→3D crossfade at once (unmount mid-fade). */
+  let finishReveal: (() => void) | null = null;
 
   /**
    * Lights out (or back up). The punchline's words wait for this: the piece lands, the
@@ -585,8 +587,8 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
       const old = board;
       board = b;
       kind = '3d';
-      old.destroy();
-      slot.classList.remove('traps__board3d--loading');
+      // The 3D canvas fades in over the 2D board, which leaves once it is covered.
+      finishReveal = reveal3d(slot, 'traps__board3d', () => old.destroy());
       boardLoading.hidden = true;
       // The visitor may have stepped meanwhile: only an untouched stage plays by itself.
       if (n === 0) void play();
@@ -631,6 +633,7 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
     stop();
     unmounted = true;
     document.removeEventListener('keydown', onKey);
+    finishReveal?.();
     board.destroy();
     root.remove();
   };
