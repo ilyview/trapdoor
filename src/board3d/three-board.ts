@@ -466,16 +466,26 @@ export async function createThreeBoard(host: HTMLElement): Promise<ThreeBoardVie
     // -1 while drawing: changes made by the tweens below land in this frame.
     raf = -1;
     if (destroyed) return;
-    for (const tw of [...tweens]) {
-      const k = Math.min(1, Math.max(0, (now - tw.t0) / tw.ms));
-      tw.step(k);
-      if (k >= 1) {
-        tweens.delete(tw);
-        tw.done?.();
+    try {
+      for (const tw of [...tweens]) {
+        const k = Math.min(1, Math.max(0, (now - tw.t0) / tw.ms));
+        try {
+          tw.step(k);
+        } catch (err) {
+          // A broken tween is dropped (and reported) rather than retried every frame.
+          tweens.delete(tw);
+          throw err;
+        }
+        if (k >= 1) {
+          tweens.delete(tw);
+          tw.done?.();
+        }
       }
+      renderer.render(scene, camera);
+    } finally {
+      // Whatever threw above, never leave raf at -1: invalidate() would never schedule again.
+      raf = tweens.size && !destroyed ? requestAnimationFrame(frame) : 0;
     }
-    renderer.render(scene, camera);
-    raf = tweens.size ? requestAnimationFrame(frame) : 0;
   }
   function invalidate() {
     if (!raf && !destroyed) raf = requestAnimationFrame(frame);
