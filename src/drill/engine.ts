@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { fenAfter } from '../data/expand';
 import type { Opening, Ply, Side } from '../data/types';
-import { cardId, type Card, type Grade } from '../srs/schedule';
+import { cardId, isDue, type Card, type Grade } from '../srs/schedule';
 
 export interface DrillState {
   plies: Ply[];
@@ -86,15 +86,19 @@ export function submit(s: DrillState, move: MoveInput): SubmitResult {
   return { state, result: 'reveal', opponentReply, played: expected };
 }
 
+/**
+ * The line "Next line" serves: the most overdue due line, else the first line without a
+ * card, else the one that comes due soonest (an early run of it is practice: see review()).
+ */
 export function pickLine(o: Opening, cards: Record<string, Card>, now: number): string {
   const ids = [o.main.id, ...o.sidelines.map((l) => l.id)];
   const have = ids.flatMap((id) => {
     const c = cards[cardId(o.id, id)];
     return c ? [{ id, c }] : [];
   });
-  const due = have.filter((x) => x.c.due <= now).sort((a, b) => a.c.due - b.c.due);
+  const due = have.filter((x) => isDue(x.c, now)).sort((a, b) => a.c.due - b.c.due);
   if (due.length) return due[0].id;
   const fresh = ids.find((id) => !cards[cardId(o.id, id)]);
   if (fresh) return fresh;
-  return have.sort((a, b) => a.c.reps - b.c.reps || a.c.due - b.c.due)[0].id;
+  return have.sort((a, b) => a.c.due - b.c.due)[0].id;
 }

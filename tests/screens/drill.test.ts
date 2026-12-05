@@ -5,10 +5,10 @@ import { squareXY } from '../../src/board/geometry';
 import { expandLine, fenAfter } from '../../src/data/expand';
 import type { Side } from '../../src/data/types';
 import { BEAT_MS, backIn, gradeWords, mount, nextUnlearned, resolveTarget } from '../../src/screens/drill';
+import { dueAfterDays } from '../../src/srs/schedule';
 import { card, makeCtx, NOW } from '../helpers/ctx';
 
 const SIZE = 800;
-const DAY = 86_400_000;
 
 let cleanup: (() => void)[] = [];
 
@@ -236,7 +236,7 @@ describe('drill results', () => {
     await playLine(el, MAIN().map((p) => p.san), 'white');
     expect(phase(el)).toBe('result');
     const c = ctx.state.cards['italian/main'];
-    expect(c).toMatchObject({ reps: 1, intervalDays: 1, ease: 2.6, lapses: 0, due: NOW + DAY });
+    expect(c).toMatchObject({ reps: 1, intervalDays: 1, ease: 2.6, lapses: 0, due: dueAfterDays(NOW, 1) });
     expect(ctx.saves).toBe(1);
     expect(text(el, '.drill__move')).toBe('Clean — no hints');
     expect(text(el, '.drill__text')).toBe('Back tomorrow.');
@@ -259,6 +259,17 @@ describe('drill results', () => {
     expect(zero.ctx.state.cards['italian/main']).toMatchObject({ reps: 0, lapses: 1 });
     expect(text(zero.el, '.drill__move')).toBe('Needed the answer');
     expect(text(zero.el, '.drill__text')).toBe('Back in 10 minutes.');
+  });
+
+  it('a run before the line is due is practice: the interval does not grow', async () => {
+    const ctx = makeCtx([card('italian', 'main', 5, 10)]);
+    const { el } = mountDrill({ openingId: 'italian', lineId: 'main' }, ctx);
+    await start(el);
+    await playLine(el, MAIN().map((p) => p.san), 'white');
+    const c = ctx.state.cards['italian/main'];
+    expect(c).toMatchObject({ intervalDays: 10, reps: 2, due: dueAfterDays(NOW, 10) });
+    expect(el.querySelector<HTMLElement>('.drill__mastered')!.hidden).toBe(true);
+    expect(text(el, '.drill__text')).toBe('Not due yet, so this run was practice. Back in 10 days.');
   });
 
   it('shows "Line mastered" when the interval reaches 21 days', async () => {
@@ -375,8 +386,14 @@ describe('drill helpers', () => {
       'Needed the answer',
     ]);
     expect(backIn(NOW + 10 * 60_000, NOW)).toBe('Back in 10 minutes');
-    expect(backIn(NOW + DAY, NOW)).toBe('Back tomorrow');
-    expect(backIn(NOW + 3 * DAY, NOW)).toBe('Back in 3 days');
-    expect(backIn(NOW + 1.2 * DAY, NOW)).toBe('Back tomorrow');
+    expect(backIn(dueAfterDays(NOW, 1), NOW)).toBe('Back tomorrow');
+    expect(backIn(dueAfterDays(NOW, 3), NOW)).toBe('Back in 3 days');
+    // Study days, not 24-hour blocks: 04:00 tomorrow is "tomorrow" even from 21:00 today.
+    const ninePm = new Date(NOW);
+    ninePm.setHours(21, 0, 0, 0);
+    expect(backIn(dueAfterDays(ninePm.getTime(), 1), ninePm.getTime())).toBe('Back tomorrow');
+    const twoPm = new Date(NOW);
+    twoPm.setHours(14, 0, 0, 0);
+    expect(backIn(twoPm.getTime() + 3 * 3_600_000, twoPm.getTime())).toBe('Back in 3 hours');
   });
 });

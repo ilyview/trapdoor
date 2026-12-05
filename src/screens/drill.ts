@@ -5,7 +5,7 @@ import { canUseWebGL, FALLBACK_NOTE, NO_WEBGL_NOTE } from '../board3d/webgl';
 import { expandLine } from '../data/expand';
 import type { Arrow, Opening, Ply, Side, Trap } from '../data/types';
 import { expectedSan, hintSquare, pickLine, startDrill, submit, type DrillState, type SubmitResult } from '../drill/engine';
-import { cardId, dueCards, newCard, review, type Card, type Grade } from '../srs/schedule';
+import { cardId, dueCards, isDue, newCard, review, studyDaysUntil, type Card, type Grade } from '../srs/schedule';
 import { h } from '../ui/dom';
 import { loadingPill, reveal3d, start3d } from '../ui/lazy3d';
 import { openingPicker } from '../ui/sheet';
@@ -25,7 +25,6 @@ export const MASTERED_DAYS = 21;
 /** A drill lineId of this form drills a trap: `trap-<trapId>`. */
 export const TRAP_PREFIX = 'trap-';
 
-const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 const MINUTE_MS = 60_000;
 
@@ -50,18 +49,22 @@ export function gradeWords(g: Grade): string {
   return g === 2 ? 'Clean — no hints' : g === 1 ? 'Needed a hint' : 'Needed the answer';
 }
 
-/** When a card comes back: "Back in 10 minutes", "Back tomorrow", "Back in 3 days". */
+/**
+ * When a card comes back: "Back in 10 minutes", "Back in 7 hours" (later today), "Back
+ * tomorrow", "Back in 3 days". Days count study days (srs/schedule), so a line due from
+ * 04:00 tomorrow reads "tomorrow", not "in 7 hours".
+ */
 export function backIn(due: number, now: number): string {
   const ms = Math.max(0, due - now);
   if (ms < HOUR_MS) {
     const m = Math.max(1, Math.round(ms / MINUTE_MS));
     return `Back in ${m} ${m === 1 ? 'minute' : 'minutes'}`;
   }
-  if (ms < DAY_MS * 0.75) {
+  const d = studyDaysUntil(now, due);
+  if (d <= 0) {
     const hrs = Math.round(ms / HOUR_MS);
     return `Back in ${hrs} ${hrs === 1 ? 'hour' : 'hours'}`;
   }
-  const d = Math.max(1, Math.round(ms / DAY_MS));
   return d === 1 ? 'Back tomorrow' : `Back in ${d} days`;
 }
 
@@ -765,9 +768,12 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     let card: Card | null = null;
     let isMastered = false;
     let firstMastered = false;
+    let practice = false;
     if (!target.trap) {
       const id = cardId(target.opening.id, target.lineId);
       const prev = ctx.state.cards[id];
+      // Not due yet: the run is practice and the interval keeps its size (see review()).
+      practice = !!prev && grade > 0 && !isDue(prev, now);
       card = review(prev ?? newCard(id, now), grade, now);
       ctx.state.cards[id] = card;
       isMastered = card.intervalDays >= MASTERED_DAYS;
@@ -779,7 +785,9 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     setTeach({
       kicker: target.trap ? 'Trap sprung' : 'Line complete',
       move: { rest: gradeWords(grade), tone: grade === 2 ? 'gold' : 'plain' },
-      text: target.trap ? target.trap.caption : `${backIn(card!.due, now)}.`,
+      text: target.trap
+        ? target.trap.caption
+        : `${practice ? 'Not due yet, so this run was practice. ' : ''}${backIn(card!.due, now)}.`,
       notes: target.trap ? [] : last,
     });
     render();

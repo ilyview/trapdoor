@@ -139,15 +139,25 @@ describe('pickLine', () => {
     expect(pickLine(o, cards, NOW)).toBe(ids[1]);
   });
 
-  it('when all have cards and none due, picks fewest reps, ties by earliest due', () => {
+  it('when all have cards and none due, picks the one that comes due soonest (reps do not matter)', () => {
     const cards: Record<string, Card> = {};
     ids.forEach((id, i) => {
       cards[cardId(o.id, id)] = card(id, { due: NOW + 1000 * (ids.length - i), reps: 2 });
     });
     cards[cardId(o.id, ids[0])] = card(ids[0], { due: NOW + 99999, reps: 1 });
-    expect(pickLine(o, cards, NOW)).toBe(ids[0]);
-    cards[cardId(o.id, ids[0])] = card(ids[0], { due: NOW + 99999, reps: 2 });
     expect(pickLine(o, cards, NOW)).toBe(ids[ids.length - 1]);
+    cards[cardId(o.id, ids[0])] = card(ids[0], { due: NOW + 1, reps: 9 });
+    expect(pickLine(o, cards, NOW)).toBe(ids[0]);
+  });
+
+  it('prefers a due line over an unlearned one, and an unlearned one over a resting one', () => {
+    const cards: Record<string, Card> = {
+      [cardId(o.id, ids[0])]: card(ids[0], { due: NOW + 1000, reps: 1 }),
+      [cardId(o.id, ids[2])]: card(ids[2], { due: NOW - 1, reps: 4 }),
+    };
+    expect(pickLine(o, cards, NOW)).toBe(ids[2]);
+    cards[cardId(o.id, ids[2])] = card(ids[2], { due: NOW + 5, reps: 4 });
+    expect(pickLine(o, cards, NOW)).toBe(ids[1]);
   });
 
   it('always returns a line that expands', () => {
