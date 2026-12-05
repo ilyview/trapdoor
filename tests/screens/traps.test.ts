@@ -139,6 +139,9 @@ describe('Gambit Room: the gallery', () => {
     const { el } = mountTraps({});
     const cards = el.querySelectorAll<HTMLAnchorElement>('.tcard');
     expect(cards).toHaveLength(total);
+    // The heading speaks for itself: no "Gambit Room" kicker above it.
+    expect(el.querySelector('.tgal__label')).toBeNull();
+    expect(el.querySelector('.tgal__head')!.textContent).not.toMatch(/^Gambit Room/);
     const groups = [...el.querySelectorAll<HTMLElement>('.tgroup')].map((g) => g.dataset.opening);
     expect(groups).toEqual(ALL_OPENINGS.filter((o) => o.traps.length).map((o) => o.id));
     const card = el.querySelector<HTMLAnchorElement>('.tcard[data-trap="lasker"]')!;
@@ -196,7 +199,11 @@ describe('Gambit Room: the theatre without WebGL (2D step-through)', () => {
     expect(root.dataset.n).toBe('1');
     expect(el.querySelector('.traps__move')!.textContent).toBe('1. d4');
     expect(el.querySelector('.tb-board')!.getAttribute('data-fen')).toBe(fenAfter(lasker.moves, 1));
-    for (let i = 1; i < P; i++) next.click();
+    for (let i = 1; i < P - 2; i++) next.click();
+    // The blunder's ply says so in its sentence (6. Bxb4??).
+    expect(el.querySelector('.traps__move')!.textContent).toBe('6. Bxb4??');
+    expect(el.querySelector('.traps__text')!.textContent).toMatch(/^The mistake: /);
+    for (let i = P - 2; i < P; i++) next.click();
     expect(root.dataset.n).toBe(String(P));
     expect(root.classList.contains('traps--dark')).toBe(false);
     expect(el.querySelector<HTMLElement>('.traps__note')!.hidden).toBe(true);
@@ -205,21 +212,25 @@ describe('Gambit Room: the theatre without WebGL (2D step-through)', () => {
     expect(root.dataset.state).toBe('done');
     expect(root.classList.contains('traps--dark')).toBe(true);
     expect(el.querySelector('.tb-board')!.getAttribute('data-fen')).toBe(fenAfter(lasker.moves, P + 1));
-    expect(el.querySelector('.traps__kicker')!.textContent).toContain('The punchline · Move 7');
+    // No kicker above the move: the red note carries the moment.
+    expect(el.querySelector('.traps__kicker')).toBeNull();
     expect(el.querySelector('.traps__move')!.textContent).toBe('7… fxg1=N+');
     const note = el.querySelector<HTMLElement>('.traps__note')!;
     expect(note.hidden).toBe(false);
     expect(note.querySelector('.traps__caption')!.textContent).toBe(lasker.caption);
     expect(note.querySelector('.traps__note-title')!.textContent).toBe('Where White went wrong: 6. Bxb4??');
-    // Lights out on the square that springs it.
+    // Lights out on the square that springs it, and a second pool on the checked king (e2).
     expect(el.querySelector('.tb-board--lights-out')).not.toBeNull();
     expect(el.querySelector('.tb-ring')!.getAttribute('data-square')).toBe('g1');
+    expect(el.querySelector<HTMLElement>('.tb-board')!.dataset.focus).toBe('e2');
+    expect(el.querySelectorAll('.tb-glow.is-on')).toHaveLength(2);
     expect(next.disabled).toBe(true);
     expect(el.querySelector('.mv.is-current')!.textContent).toBe('fxg1=N+');
     // Back brings the lights back up.
     el.querySelector<HTMLButtonElement>('.traps__back')!.click();
     expect(root.classList.contains('traps--dark')).toBe(false);
     expect(el.querySelector('.tb-board--lights-out')).toBeNull();
+    expect(el.querySelector<HTMLElement>('.tb-board')!.dataset.focus).toBeUndefined();
   });
 
   it('reveals the moves as they are played and jumps from the list', () => {
@@ -248,9 +259,10 @@ describe('Gambit Room: the theatre without WebGL (2D step-through)', () => {
     const { el } = mountTraps({ openingId: 'caro-kann', trapId: t.id });
     expect(el.querySelector('.traps__tag')!.textContent).toBe('Against you');
     expect(el.querySelector('.traps__text')!.textContent).toContain('A trap set against you');
+    expect(el.querySelector('.traps__text')!.textContent).toContain('you play Black');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
-    expect(el.querySelector('.traps__kicker')!.textContent).toContain('Watch out');
-    expect(el.querySelector('.traps__note-title')!.textContent).toBe('Where you go wrong: 5… Ngf6??');
+    // "Watch out" moved from the kicker into the red note's heading.
+    expect(el.querySelector('.traps__note-title')!.textContent).toBe('Watch out. Where you go wrong: 5… Ngf6??');
   });
 
   it('unmount removes the screen, its board and its key listener', () => {
@@ -358,13 +370,12 @@ describe('Gambit Room: the 3D theatre', () => {
     expect(root.classList.contains('traps--dark')).toBe(false);
     expect(noteShown(el)).toBe(false);
     expect(el.querySelector('.traps__move')!.textContent).toBe('7. Ke2');
-    expect(el.querySelector('.traps__kicker')!.classList.contains('is-trap')).toBe(false);
     three.land!();
     await vi.advanceTimersByTimeAsync(0);
     expect(root.classList.contains('traps--dark')).toBe(true);
     expect(noteShown(el)).toBe(true);
     expect(el.querySelector('.traps__move')!.textContent).toBe('7… fxg1=N+');
-    expect(el.querySelector('.traps__kicker')!.textContent).toContain('The punchline');
+    expect(el.querySelector('.traps__note-title')!.textContent).toBe('Where White went wrong: 6. Bxb4??');
     await vi.advanceTimersByTimeAsync(5_000);
     expect(root.dataset.state).toBe('done');
     expect(noteShown(el)).toBe(true);

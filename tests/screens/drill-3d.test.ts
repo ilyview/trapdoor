@@ -3,7 +3,7 @@ import type { BoardView, CameraApi, HighlightTone, Uci } from '../../src/board/t
 import { fenAfter, expandLine } from '../../src/data/expand';
 import type { Arrow, Side } from '../../src/data/types';
 import { italian } from '../../src/data/openings/italian';
-import { mount } from '../../src/screens/drill';
+import { BEAT_MS, mount } from '../../src/screens/drill';
 import { makeCtx } from '../helpers/ctx';
 
 /** A stand-in for the 3D board: WebGL does not run in happy-dom. */
@@ -72,13 +72,15 @@ vi.mock('../../src/board3d/three-board', () => ({
   },
 }));
 
+// Fake timers: the reply beat (BEAT_MS) is time, kept with reduced motion; each turn lets one pass.
 const settle = async (turns = 8) => {
-  for (let i = 0; i < turns; i++) await new Promise((r) => setTimeout(r, 0));
+  for (let i = 0; i < turns; i++) await vi.advanceTimersByTimeAsync(BEAT_MS);
 };
 
 let cleanup: (() => void)[] = [];
 
 beforeEach(() => {
+  vi.useFakeTimers();
   three.mode = 'ok';
   three.release = null;
   three.boards = [];
@@ -104,6 +106,7 @@ afterEach(() => {
   cleanup = [];
   document.body.innerHTML = '';
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 function mountDrill(params: { openingId?: string; lineId?: string }, ctx = makeCtx()) {
@@ -163,7 +166,7 @@ describe('drill: the 3D board', () => {
     b.emit({ from: 'e2', to: 'e4' });
     await settle();
     expect(b.state.fen).toBe(fenAfter(MAIN(), 2));
-    expect(el.querySelector('.drill__kicker')!.textContent).toMatch(/Your move/);
+    expect(el.querySelector('.drill__text')!.textContent).toBe('Your move as White.');
   });
 
   it('shows a quiet loading note on the stage while 3D loads, the 2D board still up', async () => {

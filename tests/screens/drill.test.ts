@@ -4,7 +4,7 @@ import { parseRoute } from '../../src/app/router';
 import { squareXY } from '../../src/board/geometry';
 import { expandLine, fenAfter } from '../../src/data/expand';
 import type { Side } from '../../src/data/types';
-import { backIn, gradeWords, mount, nextUnlearned, resolveTarget } from '../../src/screens/drill';
+import { BEAT_MS, backIn, gradeWords, mount, nextUnlearned, resolveTarget } from '../../src/screens/drill';
 import { card, makeCtx, NOW } from '../helpers/ctx';
 
 const SIZE = 800;
@@ -13,6 +13,7 @@ const DAY = 86_400_000;
 let cleanup: (() => void)[] = [];
 
 beforeEach(() => {
+  vi.useFakeTimers();
   // Reduced motion: no tweens and instant beats, so a few macrotask turns settle everything.
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (q: string) =>
@@ -34,6 +35,7 @@ afterEach(() => {
   cleanup = [];
   document.body.innerHTML = '';
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 function mountDrill(params: { openingId?: string; lineId?: string }, ctx = makeCtx()) {
@@ -49,8 +51,9 @@ function mountDrill(params: { openingId?: string; lineId?: string }, ctx = makeC
   return { el, ctx, un };
 }
 
+// Fake timers: the reply beat (BEAT_MS) is time, kept with reduced motion; each turn lets one pass.
 const settle = async (turns = 6) => {
-  for (let i = 0; i < turns; i++) await new Promise((r) => setTimeout(r, 0));
+  for (let i = 0; i < turns; i++) await vi.advanceTimersByTimeAsync(BEAT_MS);
 };
 
 function side(el: HTMLElement): Side {
@@ -123,10 +126,10 @@ describe('drill play', () => {
     const { el } = mountDrill({ openingId: 'italian', lineId: 'main' });
     await start(el);
     expect(el.querySelector('.tb-board--interactive')).not.toBeNull();
-    expect(text(el, '.drill__kicker')).toBe('Your move · White');
+    // No kicker above the move: the prompt is one sentence, and no idea before the move (it would give it away).
+    expect(el.querySelector<HTMLElement>('.drill__kicker')!.hidden).toBe(true);
     expect(text(el, '.drill__move')).toBe('1.?');
-    // No idea text before the move: it would give it away.
-    expect(el.querySelector<HTMLElement>('.drill__text')!.hidden).toBe(true);
+    expect(text(el, '.drill__text')).toBe('Your move as White.');
 
     await play(el, 'e4');
     expect(fen(el)).toBe(fenAfter(MAIN(), 2));
@@ -134,9 +137,29 @@ describe('drill play', () => {
     expect(text(el, '.drill__move')).toBe('2.?');
     expect(text(el, '.drill__count-move')).toBe('Move 2 of 11');
     // The prompt says nothing about the move to find; the recap shows your move and the reply.
-    expect(el.querySelector<HTMLElement>('.drill__text')!.hidden).toBe(true);
+    expect(text(el, '.drill__text')).toBe('Your move as White.');
     const notes = [...el.querySelectorAll('.drill__note')].map((n) => n.textContent);
     expect(notes).toEqual([`1. e4${MAIN()[0].idea}`, `1… e5${MAIN()[1].idea}`]);
+  });
+
+  it('keeps the reply beat with reduced motion: "Correct" holds, then the reply plays', async () => {
+    const { el } = mountDrill({ openingId: 'italian', lineId: 'main' });
+    await start(el);
+    const m = new Chess(fen(el)).move('e4');
+    tap(el, m.from);
+    tap(el, m.to);
+    await vi.advanceTimersByTimeAsync(0);
+    // Your move is on the board and named; the reply waits for the beat (time, not movement).
+    expect(fen(el)).toBe(fenAfter(MAIN(), 1));
+    expect(text(el, '.drill__kicker')).toBe('Correct');
+    expect(text(el, '.drill__move')).toBe('1. e4');
+    await vi.advanceTimersByTimeAsync(BEAT_MS - 1);
+    expect(fen(el)).toBe(fenAfter(MAIN(), 1));
+    await vi.advanceTimersByTimeAsync(1);
+    // Pieces still jump: the reply lands at once when the beat ends.
+    expect(fen(el)).toBe(fenAfter(MAIN(), 2));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(text(el, '.drill__text')).toBe('Your move as White.');
   });
 
   it('a wrong move restores the position and turns the lights out on the piece to move', async () => {

@@ -524,6 +524,7 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   function renderTeach(): void {
     const t = teachState;
     kicker.textContent = t.kicker;
+    kicker.hidden = !t.kicker;
     moveNo.textContent = t.move.no ?? '';
     moveNo.hidden = !t.move.no;
     moveRest.textContent = t.move.rest;
@@ -578,7 +579,7 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     const { no, rest } = promptLabel(i);
     // The last two plies (usually your move and their reply) as a recap, never the one to find.
     const recent = [shown - 2, shown - 1].filter((j) => j >= 0).map(noteFor);
-    return { kicker: `Your move · ${sideName(player)}`, move: { no, rest, tone: 'gold' }, text: extra ?? '', notes: recent };
+    return { kicker: '', move: { no, rest, tone: 'gold' }, text: extra ?? `Your move as ${sideName(player)}.`, notes: recent };
   }
 
   // ---------- flow ----------

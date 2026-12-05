@@ -37,6 +37,15 @@ export function trapLabel(o: Opening, t: Trap): string {
   return [o.eco, openingFamily(o), which].filter(Boolean).join(' · ');
 }
 
+/** The square of the king in check in this position (the side to move), if any. */
+export function checkedKing(fen: string): string | null {
+  const g = new Chess(fen);
+  if (!g.inCheck()) return null;
+  const k = `${g.turn()}K`;
+  for (const [sq, code] of placement(g)) if (code === k) return sq;
+  return null;
+}
+
 /** The trap's moves up to and including the punchline. */
 export function trapPlies(t: Trap) {
   return t.moves.slice(0, t.punchlinePly + 1);
@@ -146,25 +155,26 @@ export function trapThumb(o: Opening, t: Trap): SVGSVGElement {
   return svg;
 }
 
+/** One row of the index: the trap's name, For / Against and the move, its full caption, a small still. */
 function trapCard(o: Opening, t: Trap): HTMLElement {
   const p = t.punchlinePly;
   return h(
     'a',
     { class: `tcard tcard--${t.side}`, href: `#/traps/${o.id}/${t.id}`, 'data-trap': t.id, 'data-opening': o.id },
-    h('span', { class: 'tcard__thumb' }, trapThumb(o, t)),
     h(
       'span',
       { class: 'tcard__body' },
       h(
         'span',
-        { class: 'tcard__meta' },
+        { class: 'tcard__line' },
+        h('span', { class: 'tcard__name' }, t.name),
         h('span', { class: `tcard__tag tcard__tag--${t.side}` }, trapTag(t)),
         h('span', { class: 'tcard__when' }, `Move ${plyMoveNumber(p)}`),
       ),
-      h('span', { class: 'tcard__name' }, t.name),
       h('span', { class: 'tcard__opening' }, o.name),
       h('span', { class: 'tcard__teaser' }, t.caption),
     ),
+    h('span', { class: 'tcard__thumb' }, trapThumb(o, t)),
   );
 }
 
@@ -196,7 +206,6 @@ function mountGallery(el: HTMLElement, ctx: AppContext, current: Opening | null)
       'header',
       { class: 'tgal__head' },
       h('span', { class: 'wordmark tgal__brand', 'aria-hidden': 'true' }, 'Trapdoor'),
-      h('p', { class: 't-label tgal__label' }, 'Gambit Room'),
       h('h1', { class: 'tgal__title', tabindex: -1 }, 'The Gambit Room'),
       h(
         'p',
@@ -237,6 +246,7 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
   const END = P + 1;
   const path: Walk = walk(plies);
   const punchSq = path.moves[P][1];
+  const kingSq = checkedKing(path.fens[END]);
   const mistake = trapMistake(trap);
   const against = trap.side === 'against';
   const still = reducedMotion();
@@ -264,13 +274,9 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
   const boardHost = h('div', { class: 'traps__board' });
   const boardLoading = loadingPill('traps__board-loading');
 
-  // Phone shows no title row (Figma 9:1894): the kicker carries the trap's name there.
-  const kickerName = h('span', { class: 'traps__kicker-name' }, `${trap.name} · `);
-  const kickerText = h('span', {});
-  const kicker = h('p', { class: 't-label traps__kicker' }, kickerName, kickerText);
   const moveLine = h('p', { class: 'traps__move' });
   const text = h('p', { class: 'traps__text' });
-  const teach = h('div', { class: 'traps__teach', 'aria-live': 'polite' }, kicker, moveLine, text);
+  const teach = h('div', { class: 'traps__teach', 'aria-live': 'polite' }, moveLine, text);
 
   const noteTitle = h('strong', { class: 'trapnote__title traps__note-title' });
   const noteText = h('span', { class: 'trapnote__text traps__caption' }, trap.caption);
@@ -369,6 +375,8 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
     root.classList.toggle('traps--dark', on);
     board.setAccent?.(on ? 'trap' : 'gold');
     board.setHighlight(on ? punchSq : null, 'hint');
+    // The checked king keeps its own pool of light beside the punchline square (2D).
+    if (on && kingSq) board.setHighlight(kingSq, 'focus');
     if (on === was) return;
     renderTeach();
     renderNote();
@@ -394,35 +402,25 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
 
   // ---------- rendering ----------
   function renderTeach(): void {
-    kicker.classList.remove('is-trap');
+    // No kicker above the move (the comp has none): what it said lives in the sentence,
+    // and at the punchline in the red note's heading.
     // Until the stage is dark the punchline's move stays unsaid: the previous ply holds the stage.
     const n = shownPly();
     if (n === 0) {
-      kickerName.hidden = true;
-      kickerText.textContent = `Gambit Room · You play ${sideName(o.side)}`;
       moveLine.textContent = trap.name;
       moveLine.dataset.tone = 'plain';
       const when = `move ${plyMoveNumber(P)}`;
+      const you = `you play ${sideName(o.side)}`;
       text.textContent = against
-        ? `A trap set against you in the ${o.name}. It springs on ${when}: watch for it.`
-        : `Your trap in the ${o.name}. It springs on ${when}.`;
+        ? `A trap set against you in the ${o.name}: ${you}, and it springs on ${when}. Watch for it.`
+        : `Your trap in the ${o.name}: ${you}, and it springs on ${when}.`;
       return;
     }
-    kickerName.hidden = false;
     const i = n - 1;
     const p = plies[i];
     moveLine.textContent = moveLabel(i, p.san, p.glyph);
     moveLine.dataset.tone = 'gold';
-    text.textContent = p.idea;
-    if (n === END) {
-      kickerText.textContent = `${against ? 'Watch out' : 'The punchline'} · Move ${plyMoveNumber(P)}`;
-      kicker.classList.add('is-trap');
-    } else if (i === mistake) {
-      kickerText.textContent = against ? 'The mistake to avoid' : 'The mistake';
-      kicker.classList.add('is-trap');
-    } else {
-      kickerText.textContent = `Move ${plyMoveNumber(i)} · ${sideName(i % 2 === 0 ? 'white' : 'black')}`;
-    }
+    text.textContent = i === mistake && n !== END ? `${against ? 'The mistake to avoid' : 'The mistake'}: ${p.idea}` : p.idea;
   }
 
   /** The ply count the words under the board describe (the punchline only once it is dark). */
@@ -438,7 +436,8 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
     }
     const who = (mistake % 2 === 0 ? 'white' : 'black') as Side;
     const m = plies[mistake];
-    const lead = who === o.side ? 'Where you go wrong' : `Where ${sideName(who)} went wrong`;
+    // A trap against you is a warning: the heading says so (it was the kicker's job).
+    const lead = `${against ? 'Watch out. ' : ''}${who === o.side ? 'Where you go wrong' : `Where ${sideName(who)} went wrong`}`;
     noteTitle.textContent = `${lead}: ${moveLabel(mistake, m.san, m.glyph)}`;
   }
 
