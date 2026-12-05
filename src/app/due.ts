@@ -1,5 +1,5 @@
 import type { Opening } from '../data/types';
-import { dueCards, progress } from '../srs/schedule';
+import { cardId, dueCards, progress } from '../srs/schedule';
 import type { AppState } from '../srs/store';
 
 export interface DueSummary {
@@ -49,4 +49,17 @@ export function nextToLearn(state: AppState, openings: Opening[], now: number): 
     allowed[0] ??
     openings[0]
   );
+}
+
+/**
+ * The line Home previews: the most overdue line when something is due, otherwise the
+ * first unlearned line of the next opening still to learn. `due` says which (and where Home's
+ * main action goes: Drill when due, Explore otherwise).
+ */
+export function upNext(state: AppState, openings: Opening[], now: number): { opening: Opening; lineId: string; due: boolean } {
+  const s = dueSummary(state, openings, now);
+  if (s.first) return { ...s.first, due: true };
+  const o = nextToLearn(state, openings, now);
+  const line = [o.main, ...o.sidelines].find((l) => !state.cards[cardId(o.id, l.id)]) ?? o.main;
+  return { opening: o, lineId: line.id, due: false };
 }

@@ -1,0 +1,101 @@
+/* The opening sheet (phone): the rail's list rising from the bottom edge, smoked glass
+   on a dimmed stage. Token colours only. */
+
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 560px;
+  max-height: min(86dvh, 720px);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  overflow: visible;
+}
+
+.sheet::backdrop {
+  background: color-mix(in srgb, var(--color-stage-0) 72%, transparent);
+}
+
+.sheet__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  padding: var(--space-2) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--color-stage-1);
+  box-shadow:
+    inset 0 1px 0 var(--color-line-hairline),
+    0 -24px 48px -16px var(--color-stage-0);
+}
+
+.sheet__grip {
+  flex: none;
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-line-strong);
+}
+
+.sheet__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-2);
+}
+
+.sheet__title {
+  font-family: var(--type-title-family);
+  font-size: var(--type-title-size);
+  line-height: var(--type-title-line);
+  font-weight: var(--type-title-weight);
+  letter-spacing: var(--type-title-tracking);
+}
+
+.sheet__close {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--type-small-family);
+  font-size: var(--type-small-size);
+  font-weight: var(--type-body-strong-weight);
+}
+
+.sheet__close:hover { color: var(--color-text-primary); background: var(--color-stage-2); }
+
+.sheet__list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  margin: 0 calc(-1 * var(--space-1));
+  padding: var(--space-1);
+}
+
+.sheet .ogroups { gap: var(--space-5); }
+.sheet .ogroup__label { padding: 0 var(--space-2); margin-bottom: var(--space-1); }
+.sheet .ogroup__list { gap: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] .sheet__panel { animation: sheet-in var(--motion-panel-duration) var(--motion-panel-ease) both; }
+  .sheet[open]::backdrop { animation: sheet-fade var(--motion-panel-duration) var(--motion-panel-ease) both; }
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes sheet-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

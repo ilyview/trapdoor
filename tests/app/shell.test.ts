@@ -53,11 +53,15 @@ describe('shell', () => {
     expect(mounts).toBe(1);
   });
 
-  it('remembers the current opening from the route, falling back to italian', () => {
+  it('remembers the current opening from the route; on Home it is the up-next opening', () => {
     const { root, shell } = boot();
-    shell.show(parseRoute('#/'));
     expect(shell.currentOpening).toBe('italian');
-    expect(root.querySelector('.seg a')!.getAttribute('href')).toBe('#/explore/italian');
+    shell.show(parseRoute('#/'));
+    // Home's stage previews the up-next line (nothing learned yet: the first opening), and
+    // the mode tabs lead on from it, Explore lit as the current item.
+    expect(shell.currentOpening).toBe('accelerated-london');
+    expect(root.querySelector('.seg a')!.getAttribute('href')).toBe('#/explore/accelerated-london');
+    expect(root.querySelector('.seg a')!.getAttribute('aria-current')).toBe('true');
     shell.show(parseRoute('#/explore/latvian'));
     shell.show(parseRoute('#/drill'));
     expect(shell.currentOpening).toBe('latvian');
@@ -76,10 +80,12 @@ describe('shell', () => {
     const ctx = makeCtx([card('italian', 'main', -1), card('evans', 'main', -1), card('latvian', 'main', -1)]);
     const { root, shell } = boot(ctx);
     shell.show(parseRoute('#/'));
-    expect(root.querySelector('.duecard')!.textContent).toBe('3 lines due · about 5 minutes');
+    expect(root.querySelector('.duecard')!.textContent).toBe('3 lines due · about 5 minutes tonight');
     ctx.state.cards = {};
     shell.refresh();
-    expect(root.querySelector('.duecard')!.textContent).toBe('Nothing due — explore something new');
+    // The comp's type: "Nothing due" at the count's size, a small muted line under it.
+    expect(root.querySelector('.duecard .duecard__count')!.textContent).toBe('Nothing due');
+    expect(root.querySelector('.duecard .duecard__detail')!.textContent).toBe('explore something new tonight');
   });
 
   it('shows a notice once as a status toast, clears it, and auto-dismisses after 5 s', () => {

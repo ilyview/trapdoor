@@ -9,7 +9,7 @@ export interface OpeningListOptions {
   /** Marks this opening's row as the current one. */
   currentId?: string | null;
   /** h2 on the home screen; a plain label in the rail so the page outline stays clean. */
-  headingTag?: 'h2' | 'p';
+  headingTag?: 'h2' | 'h3' | 'p';
   idPrefix: string;
 }
 

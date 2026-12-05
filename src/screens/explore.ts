@@ -5,6 +5,7 @@ import { createSvgBoard } from '../board/svg-board';
 import { expandLine } from '../data/expand';
 import type { Glyph, Line, Opening, Ply, Trap } from '../data/types';
 import { h } from '../ui/dom';
+import { openingPicker } from '../ui/sheet';
 import '../ui/explore.css';
 import { findOpening, placeholder } from './placeholder';
 
@@ -108,6 +109,23 @@ export function findLine(o: Opening, id: string | undefined): Line | undefined {
   return o.sidelines.find((l) => l.id === id);
 }
 
+/** Options of the shared line view. */
+export interface LineViewOptions {
+  /**
+   * 'explore' (default) is the Explore screen. 'home' previews the up-next line on Home:
+   * the same stage and panel, but line switches stay in place (no hash), the opening
+   * name is an h2 under Home's own h1, and there is no print link.
+   */
+  variant?: 'explore' | 'home';
+  /** Extra nodes at the foot of the line panel (Home: its due line and main action, the settings row). */
+  panelFoot?: HTMLElement[];
+}
+
+export interface LineView {
+  root: HTMLElement;
+  destroy(): void;
+}
+
 /**
  * Explore: walk through a line move by move. The board shows ply `n` (0 = start)
  * under the spotlight, the move is written in gold with its one-sentence idea below,
@@ -129,7 +147,19 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     el.append(root);
     return () => root.remove();
   }
+  const view = createLineView(o, first, ctx);
+  el.append(view.root);
+  return () => view.destroy();
+}
 
+/**
+ * The line stage shared by Explore and Home (the comp's three zones on desktop: the
+ * framed board with the gold move and its idea under it, and the line panel with the
+ * ECO label, the name, the move list, the trap note and Back / Next; one column on a
+ * phone). Steps with Next / Back, the arrow keys and a sideways swipe on the board.
+ */
+export function createLineView(o: Opening, first: Line, ctx: AppContext, opts: LineViewOptions = {}): LineView {
+  const home = opts.variant === 'home';
   // ---------- DOM ----------
   const label = h('p', { class: 't-label explore__label' });
   // Unsound gambits: the full honest note opens the line; after that a quiet tag keeps it in view.
@@ -165,17 +195,16 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     setTagOpen(false);
     tag!.focus();
   });
-  // Phone (Figma 9:1365): the wordmark and an opening pill that leads back to the openings.
+  // Phone (Figma 9:1365): the wordmark and the opening pill, which opens the opening sheet.
+  // Desktop: the rail lists the openings, so the title is the plain name.
   const brand = h('span', { class: 'wordmark explore__brand', 'aria-hidden': 'true' }, 'Trapdoor');
+  const picker = openingPicker(ctx, () => (home ? null : o.id));
+  picker.name.textContent = o.name;
   const title = h(
-    'h1',
-    { class: 'explore__title', tabindex: -1 },
-    h(
-      'a',
-      { class: 'explore__picker', href: '#/', title: 'Choose another opening' },
-      h('span', { class: 'explore__name' }, o.name),
-      h('span', { class: 'explore__chevron', 'aria-hidden': 'true' }),
-    ),
+    home ? 'h2' : 'h1',
+    { class: 'explore__title', tabindex: home ? undefined : -1 },
+    h('span', { class: 'explore__name' }, o.name),
+    picker.button,
   );
   const head = h('header', { class: 'explore__head' }, brand, meta, title);
 
@@ -197,17 +226,17 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   const plans = h(
     'section',
     { class: 'explore__plans', 'aria-labelledby': 'explore-plans' },
-    h('h2', { class: 't-label explore__plans-title', id: 'explore-plans' }, 'Plans from here'),
+    h(home ? 'h3' : 'h2', { class: 't-label explore__plans-title', id: 'explore-plans' }, 'Plans from here'),
     h('ul', { class: 'explore__plans-list' }, ...o.plans.map((p) => h('li', {}, p))),
   );
-  const teach = h('div', { class: 'explore__teach', 'aria-live': 'polite' }, move, idea, honesty, hint, trapSlot, plans);
+  const teach = h('div', { class: 'explore__teach', 'aria-live': 'polite' }, move, idea, hint, trapSlot, plans);
 
   const list = h('div', { class: 'mlist' });
   const listEmpty = h('p', { class: 'mlist__empty' }, 'Press Next to begin.');
   const listBox = h(
     'section',
     { class: 'explore__moves', 'aria-labelledby': 'explore-moves' },
-    h('h2', { class: 'sr-only', id: 'explore-moves' }, 'Moves'),
+    h(home ? 'h3' : 'h2', { class: 'sr-only', id: 'explore-moves' }, 'Moves'),
     listEmpty,
     list,
   );
@@ -229,26 +258,29 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   );
   const nav = h('div', { class: 'explore__nav' }, back, next, drill);
   // The printable A4 sheet (npm run sheets renders public/print/cheatsheets/<id>.pdf).
-  const print = h(
-    'a',
-    {
-      class: 'explore__print',
-      href: `./print/cheatsheets/${o.id}.pdf`,
-      target: '_blank',
-      rel: 'noopener',
-      title: `A one-page A4 PDF of the ${o.name}: main line, plan and traps`,
-    },
-    'Print cheat sheet',
-    h('span', { class: 'explore__print-arrow', 'aria-hidden': 'true' }, '↗'),
-  );
+  const print = home
+    ? null
+    : h(
+        'a',
+        {
+          class: 'explore__print',
+          href: `./print/cheatsheets/${o.id}.pdf`,
+          target: '_blank',
+          rel: 'noopener',
+          title: `A one-page A4 PDF of the ${o.name}: main line, plan and traps`,
+        },
+        'Print cheat sheet',
+        h('span', { class: 'explore__print-arrow', 'aria-hidden': 'true' }, '↗'),
+      );
 
+  // The honest note sits in the line panel on desktop (it would push the stage's hint
+  // below the fold) and under the idea on a phone.
   const root = h(
     'div',
-    { class: 'explore', 'data-opening': o.id },
+    { class: `explore${home ? ' explore--home' : ''}`, 'data-opening': o.id },
     h('div', { class: 'explore__stage' }, boardHost, teach),
-    h('aside', { class: 'explore__panel', 'aria-label': 'Line' }, head, listBox, ahead, nav, print),
+    h('aside', { class: 'explore__panel', 'aria-label': 'Line' }, head, listBox, ahead, honesty, nav, print, ...(opts.panelFoot ?? [])),
   );
-  el.append(root);
 
   const board = createSvgBoard(boardHost);
   board.setInteractive(false);
@@ -484,6 +516,7 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     const from = line;
     const cursor = l.id === o!.main.id ? from.branchPly + 1 : l.branchPly + 1;
     setLine(l, cursor);
+    if (home) return; // Home previews the line in place; its route stays #/
     const hash = l.id === o!.main.id ? `#/explore/${o!.id}` : `#/explore/${o!.id}/${l.id}`;
     history.replaceState(history.state, '', hash);
   }
@@ -532,14 +565,17 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
     const l = findLine(o!, r.params.lineId);
     if (l && l.id !== line.id) setLine(l, 0);
   }
-  window.addEventListener('hashchange', onHash);
+  if (!home) window.addEventListener('hashchange', onHash);
 
   setLine(line, 0);
 
-  return () => {
-    document.removeEventListener('keydown', onKey);
-    window.removeEventListener('hashchange', onHash);
-    board.destroy();
-    root.remove();
+  return {
+    root,
+    destroy() {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('hashchange', onHash);
+      board.destroy();
+      root.remove();
+    },
   };
 }

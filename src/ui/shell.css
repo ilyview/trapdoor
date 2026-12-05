@@ -29,7 +29,8 @@
 /* Phone Explore (Figma 9:1365): the header sits at the top and the board runs 12 px
    from the screen edges. */
 @media (max-width: 1023.98px) {
-  .shell[data-route='explore'] .stage {
+  .shell[data-route='explore'] .stage,
+  .shell[data-route='home'] .stage {
     padding-top: 0;
     padding-inline: var(--space-3);
   }
@@ -142,8 +143,7 @@
   letter-spacing: var(--type-headline-tracking);
 }
 
-.duecard__detail,
-.duecard__calm {
+.duecard__detail {
   font-family: var(--type-small-family);
   font-size: var(--type-small-size);
   line-height: var(--type-small-line);
@@ -180,7 +180,8 @@
 
 .seg__tab:hover { color: var(--color-text-primary); }
 
-.seg__tab[aria-current='page'] {
+.seg__tab[aria-current='page'],
+.seg__tab[aria-current='true'] {
   background: var(--color-text-primary);
   color: var(--color-stage-0);
   font-weight: var(--type-title-weight);
@@ -311,8 +312,6 @@
     justify-content: center;
     margin-bottom: var(--space-6);
   }
-
-  .shell--home .stage__tabs { display: none; }
 
   .tabbar { display: none; }
 

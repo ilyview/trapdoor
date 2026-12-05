@@ -8,6 +8,7 @@ import { expectedSan, hintSquare, pickLine, startDrill, submit, type DrillState,
 import { cardId, dueCards, newCard, review, type Card, type Grade } from '../srs/schedule';
 import { h } from '../ui/dom';
 import { loadingPill, start3d } from '../ui/lazy3d';
+import { openingPicker } from '../ui/sheet';
 import '../ui/explore.css';
 import '../ui/drill.css';
 import { findLine, lineLabel, missing, moveLabel, openingFamily, reducedMotion, walk, type Walk } from './explore';
@@ -191,16 +192,9 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   const label = h('p', { class: 't-label explore__label drill__label' });
   const brand = h('span', { class: 'wordmark explore__brand', 'aria-hidden': 'true' }, 'Trapdoor');
   const titleName = h('span', { class: 'explore__name' });
-  const title = h(
-    'h1',
-    { class: 'explore__title drill__title', tabindex: -1 },
-    h(
-      'a',
-      { class: 'explore__picker', href: '#/', title: 'Choose another opening' },
-      titleName,
-      h('span', { class: 'explore__chevron', 'aria-hidden': 'true' }),
-    ),
-  );
+  // Phone: the opening pill opens the opening sheet (target is set before it can be clicked).
+  const picker = openingPicker(ctx, () => target.opening.id);
+  const title = h('h1', { class: 'explore__title drill__title', tabindex: -1 }, titleName, picker.button);
   const head = h('header', { class: 'explore__head drill__head' }, brand, h('div', { class: 'drill__meta' }, label), title);
 
   const countLine = h('span', { class: 'drill__line' });
@@ -448,6 +442,7 @@ export function mount(el: HTMLElement, params: ScreenParams, ctx: AppContext): (
   function renderHead(): void {
     label.textContent = target.label;
     titleName.textContent = target.opening.name;
+    picker.name.textContent = target.opening.name;
     countLine.textContent = target.name;
     root.dataset.opening = target.opening.id;
     root.dataset.line = target.lineId;

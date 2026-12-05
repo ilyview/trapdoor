@@ -1,104 +1,21 @@
-import { Chess } from 'chess.js';
 import type { AppContext, ScreenParams } from '../app/context';
-import { aboutMinutes, dueSummary, linesDue, listNames, nextToLearn } from '../app/due';
-import { createSvgBoard } from '../board/svg-board';
-import type { BoardView } from '../board/types';
-import { expandLine } from '../data/expand';
-import type { Opening } from '../data/types';
+import { aboutMinutes, dueSummary, linesDue, listNames, upNext } from '../app/due';
 import { h } from '../ui/dom';
-import { renderOpeningGroups } from '../ui/opening-list';
 import '../ui/home.css';
+import { createLineView, findLine, type LineView } from './explore';
 
-/** How many plies of the line the preview board shows. */
-const PREVIEW_PLIES = 6;
-
-function previewPosition(o: Opening, lineId: string): { fen: string; lastMove?: [string, string] } {
-  let plies;
-  try {
-    plies = expandLine(o, lineId);
-  } catch {
-    plies = o.main.moves;
-  }
-  const line = o.sidelines.find((l) => l.id === lineId);
-  const n = Math.min(plies.length, Math.max(PREVIEW_PLIES, (line?.branchPly ?? 0) + 1));
-  const g = new Chess();
-  let last: [string, string] | undefined;
-  for (let i = 0; i < n; i++) {
-    const m = g.move(plies[i].san);
-    last = [m.from, m.to];
-  }
-  return { fen: g.fen(), lastMove: last };
-}
-
-function lineName(o: Opening, lineId: string): string {
-  if (o.main.id === lineId) return o.main.name;
-  return o.sidelines.find((l) => l.id === lineId)?.name ?? o.main.name;
-}
-
+/**
+ * Home: the comp's stage for the up-next line (the most overdue line, or the next one
+ * to learn), rendered by Explore's line view, so Next steps through it in place.
+ * Desktop: the rail carries the due card, so the due line is the page's (visually
+ * hidden) h1 and the main action sits under Back / Next in the line panel. Phone: the
+ * board first, its idea, then the due line and the main action, which goes to Drill
+ * when something is due and to Explore otherwise. The opening list is the sheet behind
+ * the opening pill; the advanced-openings switch is a small settings row at the foot.
+ */
 export function mount(el: HTMLElement, _params: ScreenParams, ctx: AppContext): () => void {
-  let board: BoardView | null = null;
-
-  const hero = h('section', { class: 'home__hero', 'aria-labelledby': 'home-title' });
-  const root = h(
-    'div',
-    { class: 'home' },
-    h('header', { class: 'home__brand' }, h('p', { class: 'wordmark' }, 'Trapdoor')),
-    hero,
-  );
-
-  function renderHero(): void {
-    board?.destroy();
-    board = null;
-    const s = dueSummary(ctx.state, ctx.openings, ctx.now());
-    const next = nextToLearn(ctx.state, ctx.openings, ctx.now());
-    const target = s.first ?? { opening: next, lineId: next.main.id };
-    const o = target.opening;
-
-    const title = h('h1', { class: 'home__title', id: 'home-title', tabindex: -1 }, s.count > 0 ? linesDue(s.count) : 'Nothing due');
-    const sub = h(
-      'p',
-      { class: 'home__sub' },
-      s.count > 0
-        ? `${aboutMinutes(s.minutes).replace(/^a/, 'A')} across ${listNames(s.openings.map((x) => x.name))}.`
-        : `Explore something new: ${o.name} is next.`,
-    );
-    const action =
-      s.count > 0
-        ? h('a', { class: 'btn btn--primary home__cta', href: '#/drill' }, 'Start drill', h('span', { class: 'btn__arrow', 'aria-hidden': 'true' }, '→'))
-        : h(
-            'a',
-            { class: 'btn btn--primary home__cta', href: `#/explore/${o.id}` },
-            'Explore an opening',
-            h('span', { class: 'btn__arrow', 'aria-hidden': 'true' }, '→'),
-          );
-
-    // Desktop shows the first line on a lit board; on a phone the list is the content.
-    const boardHost = h('div', { class: 'home__board', inert: true, 'aria-hidden': 'true' });
-    const preview = h(
-      'figure',
-      { class: 'home__preview' },
-      boardHost,
-      h(
-        'figcaption',
-        { class: 'home__caption' },
-        h('span', { class: 't-label home__caption-label' }, `${s.count > 0 ? 'First up' : 'Up next'} · ${o.name} · ${lineName(o, target.lineId)}`),
-        h('span', { class: 'home__summary' }, o.summary),
-      ),
-    );
-
-    hero.replaceChildren(
-      h('p', { class: 't-label home__eyebrow' }, 'Tonight'),
-      title,
-      sub,
-      preview,
-      action,
-    );
-
-    board = createSvgBoard(boardHost);
-    board.setOrientation(o.side);
-    const pos = previewPosition(o, target.lineId);
-    void board.setPosition(pos.fen, { lastMove: pos.lastMove, animate: false });
-  }
+  let view: LineView | null = null;
+  const root = h('div', { class: 'home' });
 
   const toggle = h('input', {
     type: 'checkbox',
@@ -107,42 +24,58 @@ export function mount(el: HTMLElement, _params: ScreenParams, ctx: AppContext): 
     id: 'include-advanced',
     checked: ctx.state.settings.includeAdvanced,
   });
-  toggle.addEventListener('change', () => {
-    ctx.state.settings.includeAdvanced = toggle.checked;
-    ctx.save();
-    renderHero();
-  });
-
-  root.append(
+  const settings = h(
+    'section',
+    { class: 'home__settings', 'aria-label': 'Settings' },
     h(
-      'section',
-      { class: 'home__openings', 'aria-label': 'Openings' },
-      renderOpeningGroups(ctx.openings, ctx.state.cards, { now: ctx.now(), headingTag: 'h2', idPrefix: 'home' }),
-    ),
-    h(
-      'section',
-      { class: 'home__settings', 'aria-label': 'Settings' },
+      'label',
+      { class: 'switch', for: 'include-advanced' },
+      toggle,
+      h('span', { class: 'switch__track', 'aria-hidden': 'true' }, h('span', { class: 'switch__thumb' })),
       h(
-        'label',
-        { class: 'switch', for: 'include-advanced' },
-        toggle,
-        h('span', { class: 'switch__track', 'aria-hidden': 'true' }, h('span', { class: 'switch__thumb' })),
-        h(
-          'span',
-          { class: 'switch__text' },
-          h('span', { class: 'switch__title' }, 'Include advanced openings (Najdorf)'),
-          h('span', { class: 'switch__hint' }, 'Counts its lines in what is due tonight.'),
-        ),
+        'span',
+        { class: 'switch__text' },
+        h('span', { class: 'switch__title' }, 'Include advanced openings (Najdorf)'),
+        h('span', { class: 'switch__hint' }, 'Counts its lines in what is due tonight.'),
       ),
     ),
   );
 
-  renderHero();
+  function render(): void {
+    const s = dueSummary(ctx.state, ctx.openings, ctx.now());
+    const t = upNext(ctx.state, ctx.openings, ctx.now());
+    const o = t.opening;
+    const line = findLine(o, t.lineId) ?? o.main;
+
+    const title = h('h1', { class: 'home__title', id: 'home-title', tabindex: -1 }, t.due ? linesDue(s.count) : 'Nothing due tonight');
+    const sub = t.due
+      ? h('p', { class: 'home__sub' }, `${aboutMinutes(s.minutes).replace(/^a/, 'A')} across ${listNames(s.openings.map((x) => x.name))}.`)
+      : null;
+    const arrow = () => h('span', { class: 'btn__arrow', 'aria-hidden': 'true' }, '→');
+    const action = t.due
+      ? h('a', { class: 'btn btn--primary home__cta', href: '#/drill' }, 'Start drill', arrow())
+      : h('a', { class: 'btn btn--primary home__cta', href: `#/explore/${o.id}${line.id === o.main.id ? '' : `/${line.id}`}` }, 'Explore this line', arrow());
+    const due = h('section', { class: 'home__due', 'aria-labelledby': 'home-title' }, title, sub, action);
+
+    const focused = document.activeElement === toggle;
+    view?.destroy();
+    view = createLineView(o, line, ctx, { variant: 'home', panelFoot: [due, settings] });
+    root.replaceChildren(view.root);
+    if (focused) toggle.focus({ preventScroll: true });
+  }
+
+  toggle.addEventListener('change', () => {
+    ctx.state.settings.includeAdvanced = toggle.checked;
+    ctx.save();
+    render();
+  });
+
+  render();
   el.append(root);
 
   return () => {
-    board?.destroy();
-    board = null;
+    view?.destroy();
+    view = null;
     root.remove();
   };
 }

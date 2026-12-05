@@ -27,6 +27,7 @@
    around it paints above it (flex `order` would otherwise paint the board last). */
 .explore__head,
 .explore__teach,
+.explore__honesty,
 .explore__moves,
 .explore__ahead {
   position: relative;
@@ -41,7 +42,8 @@
 
 .explore__head { order: 1; }
 .explore__board { order: 2; }
-.explore__teach { order: 3; }
+.explore__teach,
+.explore__honesty { order: 3; }
 .explore__ahead { order: 4; }
 .explore__nav { order: 5; }
 .explore__moves { order: 6; }
@@ -61,7 +63,7 @@
   gap: var(--space-2) var(--space-3);
 }
 
-.explore__label { color: var(--color-text-faint); }
+.explore__label { color: var(--color-text-faint); text-wrap: balance; }
 
 /* Unsound gambits keep a quiet reminder once the full note has been read. */
 .explore__tag {
@@ -109,13 +111,10 @@
   outline: none;
 }
 
-.explore__picker {
-  color: inherit;
-  text-decoration: none;
-}
+/* The opening pill opens the opening sheet: phone only (the rail lists them on desktop). */
+.explore__picker { display: none; }
 
 .explore__brand { display: none; }
-.explore__chevron { display: none; }
 
 /* ---------- board ---------- */
 .explore__board { width: 100%; }
@@ -482,7 +481,26 @@
     letter-spacing: 0.18em;
   }
 
-  .explore__title { order: 2; font: inherit; }
+  /* Takes the rest of the row (a zero basis never wraps it) and sets the pill at its end. */
+  .explore__title {
+    order: 2;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    justify-content: flex-end;
+    font: inherit;
+  }
+  .explore__name { display: none; }
+  .explore__brand { flex: none; }
+
+  /* A long name ("Accelerated London" at 360 px) shortens instead of wrapping the row. */
+  .explore__picker { max-width: 100%; }
+  .explore__picker-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   .explore__meta { display: none; order: 3; flex-basis: 100%; }
   .explore--sideline .explore__meta,
@@ -496,14 +514,20 @@
     gap: var(--space-2);
     min-height: 44px;
     padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+    border: 0;
     border-radius: var(--radius-pill);
     background: var(--color-stage-2);
     box-shadow: inset 0 0 0 1px var(--color-line-hairline);
+    color: var(--color-text-primary);
     font-family: var(--type-small-family);
     font-size: var(--type-small-size);
     line-height: var(--type-small-line);
     font-weight: var(--type-small-weight);
+    cursor: pointer;
+    transition: background-color var(--motion-micro-duration) var(--motion-micro-ease);
   }
+
+  .explore__picker:hover { background: var(--color-stage-3); }
 
   .explore__chevron {
     display: block;
@@ -518,6 +542,7 @@
   .explore__teach,
   .explore__ahead,
   .explore__moves { padding-inline: var(--space-2); }
+  .explore__honesty { margin-inline: var(--space-2); }
 
   .explore__teach { margin-top: var(--space-2); }
 
@@ -568,13 +593,15 @@
     --explore-panel: clamp(320px, 26.4vw, 380px);
   }
 
-  .shell[data-route='explore'] .stage {
+  .shell[data-route='explore'] .stage,
+  .shell[data-route='home'] .stage {
     padding-right: calc(var(--explore-panel) + var(--space-10));
     padding-top: max(var(--space-10), calc((100dvh - 758px) / 2));
     background: var(--color-stage-0);
   }
 
-  .shell[data-route='explore'] .stage__tabs { margin-bottom: var(--space-6); }
+  .shell[data-route='explore'] .stage__tabs,
+  .shell[data-route='home'] .stage__tabs { margin-bottom: var(--space-6); }
 
   .explore {
     display: block;
@@ -614,9 +641,16 @@
     color: color-mix(in srgb, var(--color-text-primary), var(--color-text-muted) 30%);
   }
 
-  .explore__honesty,
   .explore__trap,
   .explore__plans { width: 100%; margin-top: var(--space-2); }
+
+  /* In the line panel: it shrinks and scrolls on a short window, Back / Next stay pinned. */
+  .explore__honesty {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
 
   /* Compact on the stage: the title runs into the caption, so the note stays above the fold. */
   .trapnote__title { display: inline; margin: 0 var(--space-1) 0 0; }
@@ -644,7 +678,8 @@
 
   .explore__head,
   .explore__ahead,
-  .explore__nav { flex: none; }
+  .explore__nav,
+  .explore__print { flex: none; }
 
   .explore__head { gap: var(--space-4); margin-bottom: var(--space-1); }
 

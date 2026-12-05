@@ -2,7 +2,7 @@ import { h } from '../ui/dom';
 import { renderOpeningGroups } from '../ui/opening-list';
 import '../ui/shell.css';
 import type { AppContext, MountFn } from './context';
-import { aboutMinutes, dueSummary, linesDue, nextToLearn } from './due';
+import { aboutMinutes, dueSummary, linesDue, nextToLearn, upNext } from './due';
 import type { Route, RouteName } from './router';
 
 export const DEFAULT_OPENING = 'italian';
@@ -74,10 +74,12 @@ export function createShell(root: HTMLElement, ctx: AppContext, screens: Record<
     const active = route?.name ?? 'home';
     frame.classList.toggle('shell--home', active === 'home');
     frame.dataset.route = active;
+    // Home's stage is Explore's view of the up-next line: the tabs lead on from that
+    // opening, and Explore is lit as the current item (the page itself is Home).
+    if (active === 'home') current = upNext(ctx.state, ctx.openings, ctx.now()).opening.id;
+    const lit = (m: ModeName) => (active === m ? 'page' : active === 'home' && m === 'explore' ? 'true' : undefined);
     tabs.replaceChildren(
-      ...MODES.map((m) =>
-        h('a', { class: 'seg__tab', href: modeHref(m.name), 'aria-current': active === m.name ? 'page' : undefined }, m.label),
-      ),
+      ...MODES.map((m) => h('a', { class: 'seg__tab', href: modeHref(m.name), 'aria-current': lit(m.name) }, m.label)),
     );
     tabbar.replaceChildren(
       h('a', { class: 'tabbar__item', href: '#/', 'aria-current': active === 'home' ? 'page' : undefined }, 'Home'),
@@ -105,7 +107,7 @@ export function createShell(root: HTMLElement, ctx: AppContext, screens: Record<
           { class: 'duecard', href: '#/drill' },
           h('span', { class: 'duecard__count' }, linesDue(s.count)),
           h('span', { class: 'sr-only' }, ' · '),
-          h('span', { class: 'duecard__detail' }, aboutMinutes(s.minutes)),
+          h('span', { class: 'duecard__detail' }, `${aboutMinutes(s.minutes)} tonight`),
         ),
       );
     } else {
@@ -114,7 +116,9 @@ export function createShell(root: HTMLElement, ctx: AppContext, screens: Record<
         h(
           'a',
           { class: 'duecard duecard--calm', href: `#/explore/${next.id}` },
-          h('span', { class: 'duecard__calm' }, 'Nothing due — explore something new'),
+          h('span', { class: 'duecard__count' }, 'Nothing due'),
+          h('span', { class: 'sr-only' }, ' · '),
+          h('span', { class: 'duecard__detail' }, 'explore something new tonight'),
         ),
       );
     }
