@@ -147,6 +147,26 @@ describe('explore spotlight and arrows', () => {
   });
 });
 
+describe('explore keys and the opening sheet (M1)', () => {
+  it('arrow keys and Home/End do not step the board while a dialog is open', () => {
+    const { el } = mountExplore('italian');
+    key('ArrowRight');
+    expect(cursor(el)).toBe(1);
+    el.querySelector<HTMLButtonElement>('.explore__picker')!.click();
+    const sheet = document.querySelector<HTMLDialogElement>('dialog.sheet')!;
+    expect(sheet.open).toBe(true);
+    for (const k of ['ArrowRight', 'ArrowLeft', 'End', 'Home']) {
+      const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true });
+      sheet.querySelector('a')!.dispatchEvent(e);
+      expect(cursor(el), k).toBe(1);
+      expect(e.defaultPrevented, k).toBe(false);
+    }
+    sheet.close();
+    key('ArrowRight');
+    expect(cursor(el)).toBe(2);
+  });
+});
+
 describe('explore lines', () => {
   it('a chip switches to the sideline at its first own ply and replaces the hash', () => {
     const { el, ctx } = mountExplore('italian');

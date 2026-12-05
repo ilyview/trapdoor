@@ -282,6 +282,19 @@ describe('Gambit Room: the theatre without WebGL (2D step-through)', () => {
     expect(el.querySelector('.traps__note-title')!.textContent).toBe('Watch out. Where you go wrong: 5… Ngf6??');
   });
 
+  it('keys do not step the theatre while a dialog is open (M1)', () => {
+    const { el } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
+    const n = () => el.querySelector<HTMLElement>('.traps')!.dataset.n;
+    const dlg = document.createElement('dialog');
+    document.body.append(dlg);
+    dlg.showModal();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    expect(n()).toBe('0');
+    dlg.close();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect(n()).toBe('1');
+  });
+
   it('unmount removes the screen, its board and its key listener', () => {
     const { el, unmount } = mountTraps({ openingId: 'albin', trapId: 'lasker' });
     unmount();

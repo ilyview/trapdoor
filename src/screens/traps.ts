@@ -616,6 +616,8 @@ function mountTheatre(el: HTMLElement, o: Opening, trap: Trap): () => void {
   function onKey(e: KeyboardEvent): void {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (!root.isConnected || root.closest('[inert]')) return;
+    // A modal sheet (the opening list) is up: its own keys, never the board behind it.
+    if (document.querySelector('dialog[open]')) return;
     const t = e.target instanceof HTMLElement ? e.target : null;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     const to: Record<string, number> = { ArrowRight: n + 1, ArrowLeft: n - 1, Home: 0, End: END };
