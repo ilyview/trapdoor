@@ -514,6 +514,8 @@ export function createLineView(o: Opening, first: Line, ctx: AppContext, opts: L
 
   function setLine(l: Line, cursor: number): void {
     line = l;
+    // "Drill this line" drills the line on screen (main line included), not whatever pickLine serves.
+    drill.setAttribute('href', `#/drill/${o!.id}/${l.id}`);
     plies = expandLine(o!, l.id);
     path = walk(plies);
     marks = trapMarks(plies, o!.traps);

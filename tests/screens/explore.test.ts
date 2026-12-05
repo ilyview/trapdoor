@@ -49,7 +49,7 @@ describe('explore stepping', () => {
     key('End');
     expect(cursor(el)).toBe(main.length);
     expect(el.querySelector<HTMLElement>('.explore__plans')!.hidden).toBe(false);
-    expect(el.querySelector<HTMLAnchorElement>('.explore__drill')!.getAttribute('href')).toBe('#/drill/italian');
+    expect(el.querySelector<HTMLAnchorElement>('.explore__drill')!.getAttribute('href')).toBe('#/drill/italian/main');
     key('ArrowRight');
     expect(cursor(el)).toBe(main.length);
 
@@ -173,6 +173,18 @@ describe('explore lines', () => {
     backChip.click();
     expect(window.location.hash).toBe('#/explore/italian');
     expect(el.querySelector('.linechip--main')).toBeNull();
+  });
+
+  it('“Drill this line” drills the line being explored (I4)', () => {
+    const drillHref = (el: HTMLElement) => el.querySelector<HTMLAnchorElement>('.explore__drill')!.getAttribute('href');
+    const { el } = mountExplore('italian');
+    expect(drillHref(el)).toBe('#/drill/italian/main');
+    [...el.querySelectorAll<HTMLButtonElement>('.linechip')].find((c) => c.textContent!.includes('Two Knights'))!.click();
+    expect(drillHref(el)).toBe('#/drill/italian/two-knights');
+    el.querySelector<HTMLButtonElement>('.linechip--main')!.click();
+    expect(drillHref(el)).toBe('#/drill/italian/main');
+    // Opened straight from a sideline route.
+    expect(drillHref(mountExplore('albin', 'takes-d5').el)).toBe('#/drill/albin/takes-d5');
   });
 
   it('follows a link back to an opening the shell thinks it is already showing', () => {

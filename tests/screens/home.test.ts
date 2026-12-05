@@ -73,6 +73,11 @@ describe('home actions and list', () => {
     expect(cta(el).textContent).toContain('Start drill');
   });
 
+  it('the preview’s “Drill this line” drills the previewed line (I4)', () => {
+    const el = mountHome(makeCtx([card('italian', 'two-knights', -1)]));
+    expect(el.querySelector('.explore__drill')!.getAttribute('href')).toBe('#/drill/italian/two-knights');
+  });
+
   it('offers the first not-yet-learned opening when nothing is due', () => {
     const ctx = makeCtx();
     const first = ctx.openings[0];
