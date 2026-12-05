@@ -39,7 +39,7 @@ CI runs `npm test` and `npm run build` only. Run `npm run test:e2e` locally befo
 
 ## TODO before sharing links
 
-- [ ] **Absolute `og:image`.** Link previews (Facebook, Slack, X, iMessage…) ignore relative image URLs. Once the
+- [x] **Absolute `og:image`.** Done: `https://ilyview.github.io/trapdoor/og.png`. Link previews (Facebook, Slack, X, iMessage…) ignore relative image URLs. Once the
   Pages URL is known, change the tag in `index.html` from `./og.png` to the absolute URL, following the pattern
   `https://<owner>.github.io/<repo>/og.png` (for the repo name above: `https://<owner>.github.io/trapdoor/og.png`).
   Add `<meta property="og:url" content="https://<owner>.github.io/<repo>/" />` at the same time.
