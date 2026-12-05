@@ -471,6 +471,11 @@
     justify-content: space-between;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-1) 0;
+    /* On a short phone the column narrows to the board (280 px at 360×640); the header
+       row still takes the stage's width (up to 400 px), centred over the board, so the
+       opening pill keeps its whole name. */
+    width: max(100%, min(100vw - 2 * var(--space-3), 400px));
+    align-self: center;
   }
 
   .explore__brand {
@@ -492,6 +497,12 @@
   }
   .explore__name { display: none; }
   .explore__brand { flex: none; }
+
+  /* Narrow phones (360): the wordmark tightens a little so the pill fits the longest
+     opening names ("Albin Countergambit") whole; the ellipsis stays a fallback. */
+  @media (max-width: 400px) {
+    .explore__brand { letter-spacing: 0.12em; }
+  }
 
   /* A long name ("Accelerated London" at 360 px) shortens instead of wrapping the row. */
   .explore__picker { max-width: 100%; }
