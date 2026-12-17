@@ -124,17 +124,17 @@ describe('opening data', () => {
   });
 
   const EXPECTED_IDS = [
-    'accelerated-london', 'italian', 'evans', 'ruy-lopez', 'halloween', 'bertin',
+    'accelerated-london', 'italian', 'evans', 'ruy-lopez', 'halloween', 'alien', 'bertin',
     'latvian', 'caro-kann', 'najdorf', 'albin', 'kings-indian',
   ];
 
-  it('contains exactly the 11 expected openings', () => {
+  it('contains exactly the 12 expected openings', () => {
     const ids = ALL_OPENINGS.map((o) => o.id).sort();
     expect(ids).toEqual([...EXPECTED_IDS].sort());
   });
 
-  it('has 6 white and 5 black openings', () => {
-    expect(ALL_OPENINGS.filter((o) => o.side === 'white').length).toBe(6);
+  it('has 7 white and 5 black openings', () => {
+    expect(ALL_OPENINGS.filter((o) => o.side === 'white').length).toBe(7);
     expect(ALL_OPENINGS.filter((o) => o.side === 'black').length).toBe(5);
   });
 
@@ -145,6 +145,7 @@ describe('opening data', () => {
     evans: ['declined', 'greedy-dxc3'],
     'ruy-lopez': ['berlin', 'open'],
     halloween: ['no-nf6', 'best-defence', 'bb4-counter'],
+    alien: ['classical', 'best-defence', 'bishop-f5'],
     bertin: ['g5', 'early-nf6'],
     latvian: ['no-nf3', 'best-defence', 'takes-f5'],
     'caro-kann': ['advance', 'exchange', 'two-knights'],
@@ -199,14 +200,14 @@ describe('opening data', () => {
   it('marks the honest "Best defence" lines of the unsound gambits, and only those', () => {
     for (const o of ALL_OPENINGS) {
       const best = o.sidelines.filter((s) => s.bestDefence);
-      expect(best.map((s) => s.id), o.id).toEqual(o.id === 'halloween' || o.id === 'latvian' ? ['best-defence'] : []);
+      expect(best.map((s) => s.id), o.id).toEqual(['halloween', 'latvian', 'alien'].includes(o.id) ? ['best-defence'] : []);
       for (const s of best) expect(s.deviation, `${o.id}/${s.id}`).not.toBe(true);
     }
   });
 
   it('flags honesty and advanced openings', () => {
     const by = (id: string) => ALL_OPENINGS.find((o) => o.id === id);
-    for (const id of ['halloween', 'latvian']) {
+    for (const id of ['halloween', 'latvian', 'alien']) {
       expect(by(id)?.honesty, id).toBeTruthy();
     }
     expect(by('najdorf')?.advanced).toBe(true);

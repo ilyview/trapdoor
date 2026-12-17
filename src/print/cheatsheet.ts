@@ -117,6 +117,7 @@ export const KEY_PLIES: Record<string, number[]> = {
   evans: [6, 10], // b4!?; d4
   'ruy-lopez': [4, 20], // Bb5; d4
   halloween: [6, 8], // Nxe5!?; d4
+  alien: [10, 12], // Nxf7!?; Nf3 for Ne5+
   bertin: [8, 10], // g3!?; O-O!?
   latvian: [3, 11], // f5!?; Qg6
   'caro-kann': [3, 7], // d5; Bf5

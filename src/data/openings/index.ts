@@ -1,6 +1,7 @@
 import type { Opening } from '../types';
 import { acceleratedLondon } from './accelerated-london';
 import { albin } from './albin';
+import { alien } from './alien';
 import { bertin } from './bertin';
 import { caroKann } from './caro-kann';
 import { evans } from './evans';
@@ -17,6 +18,7 @@ export const ALL_OPENINGS: Opening[] = [
   evans,
   ruyLopez,
   halloween,
+  alien,
   bertin,
   latvian,
   caroKann,

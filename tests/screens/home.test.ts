@@ -101,7 +101,7 @@ describe('home actions and list', () => {
     const black = [...groups[1].querySelectorAll('a')].map((a) => a.getAttribute('href'));
     expect(white).toEqual(ctx.openings.filter((o) => o.side === 'white').map((o) => `#/explore/${o.id}`));
     expect(black).toEqual(ctx.openings.filter((o) => o.side === 'black').map((o) => `#/explore/${o.id}`));
-    expect(white).toHaveLength(6);
+    expect(white).toHaveLength(7);
     expect(black).toHaveLength(5);
     // Choosing a row (or Close) closes the sheet and takes it out of the page.
     sheet.querySelector<HTMLButtonElement>('.sheet__close')!.click();

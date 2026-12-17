@@ -22,7 +22,7 @@ Built for winning at club level, not for memorising grandmaster theory: short ma
 Explore (step through a line with arrows and one-sentence ideas), Drill (play your colour from memory; hint, then answer; spaced repetition in localStorage), Gambit Room (trap gallery, cinematic 3D). 2D SVG board is the default for Drill; 3D board is optional. Printable one-page cheat sheet per opening.
 
 ## Capabilities and Constraints
-- 11 openings: Accelerated London, Italian, Evans Gambit, Ruy Lopez, Halloween Gambit, Bertin Gambit (C35) for White; Latvian Gambit, Caro-Kann, Sicilian Najdorf (advanced), Albin Countergambit, King's Indian for Black.
+- 12 openings: Accelerated London, Italian, Evans Gambit, Ruy Lopez, Halloween Gambit, Alien Gambit (Caro-Kann, B15), Bertin Gambit (C35) for White; Latvian Gambit, Caro-Kann, Sicilian Najdorf (advanced), Albin Countergambit, King's Indian for Black.
 - All lines verified against Lichess/ECO and checked legal by chess.js.
 - Halloween and Latvian are presented honestly as objectively unsound.
 - No accounts, no server, no engine, no online play. Progress per device.

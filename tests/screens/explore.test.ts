@@ -209,7 +209,7 @@ describe('explore lines', () => {
   });
 
   it('labels the gambits’ honest line “Best defence”, not “If they don’t play along” (I5)', () => {
-    for (const [id, deviation] of [['halloween', 'no-nf6'], ['latvian', 'no-nf3']]) {
+    for (const [id, deviation] of [['halloween', 'no-nf6'], ['latvian', 'no-nf3'], ['alien', 'classical']]) {
       const { el, un } = mountExplore(id);
       const kickerOf = (lineId: string) => {
         const o = ALL_OPENINGS.find((x) => x.id === id)!;
